@@ -708,6 +708,7 @@ function viewSettings() {
       <h3>백업</h3>
       <div class="srow"><div class="lab">JSON으로 내보내기<small>사진 포함 전체 기록</small></div><button class="act" data-act="export">내보내기</button></div>
       <div class="srow"><div class="lab">JSON 불러오기<small>내보낸 파일로 복원</small></div><button class="act" data-act="import">불러오기</button></div>
+      <div class="srow"><div class="lab">이 기기에서 다시 받기<small>기기 사본을 지우고 원격에서 새로 불러와</small></div><button class="act" data-act="cache-refresh">새로고침</button></div>
     </div>
 
     <div class="sync">${conn}</div>
@@ -824,11 +825,23 @@ document.addEventListener('click', async (ev) => {
     toast(`이 기기에서는 ${nameOf(S.role)}으로 기록돼`);
     return;
   }
+  if (act === 'cache-refresh') {
+    sheet(`<h3>이 기기에서 다시 받기</h3><p>이 기기의 사본을 지우고 원격 일기장에서 다시 불러올게.<br>상대 기기 기록과 서버의 일기는 그대로 남아 있어.<br>아직 전송 안 된 변경이 있으면 사라질 수 있어.</p>
+      <div class="row"><button class="no" data-act="sheet-close">취소</button><button class="ok" id="resetYes">다시 받기</button></div>`);
+    setTimeout(() => { const b = $('#resetYes'); if (b) b.onclick = async () => {
+      b.disabled = true; b.textContent = '받는 중...';
+      try { await flushPending(); } catch (e) {}
+      localStorage.removeItem(K.data(S.room));
+      location.reload();
+    }; }, 30);
+    return;
+  }
   if (act === 'pin-change') { openPinSheet(); return; }
   if (act === 'copy-link') { await copyShareLink(); return; }
   if (act === 'export') { exportJson(); return; }
   if (act === 'import') { pickImport(); return; }
   if (act === 'sheet-close') { closeSheet(); return; }
+  if (act === 'reload') { location.reload(); return; }
   if (act === 'bucket-save') {
     const v = ($('#bText') && $('#bText').value || '').trim();
     if (!v) { toast('내용을 적어줘'); return; }
