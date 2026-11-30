@@ -750,7 +750,14 @@ document.addEventListener('click', async (ev) => {
 
   if (act === 'open') { go('detail', { id: t.dataset.id }); return; }
   if (act === 'back') { DRAFT = null; go('home'); return; }
-  if (act === 'q-answer') { DRAFT = null; go('write', { question: todayQuestion() }); return; }
+  if (act === 'q-answer') {
+    const q = todayQuestion();
+    const done = Object.values(S.diaries).filter(d => d.date === todayStr() && d.question === q)
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+    DRAFT = null;
+    if (done) go('detail', { id: done.id }); else go('write', { question: q });
+    return;
+  }
   if (act === 'clear-filter') { go('home'); return; }
   if (act === 'cell') { go('home', { date: t.dataset.date }); return; }
   if (act === 'cal-prev') { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); render(); return; }
@@ -888,6 +895,14 @@ document.addEventListener('change', async (ev) => {
   if (id === 'wTitle') { DRAFT = ensureDraft(view.params); DRAFT.title = ev.target.value; return; }
   if (id === 'wBody') { DRAFT = ensureDraft(view.params); DRAFT.body = ev.target.value; return; }
   if (id === 'setTitle' || id === 'setMine' || id === 'setOther' || id === 'setStart') {
+    if (id === 'setStart') {
+      const v = ev.target.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(new Date(v + 'T00:00:00'))) {
+        toast('날짜를 다시 골라줘');
+        ev.target.value = S.settings.startDate;
+        return;
+      }
+    }
     const st = { ...S.settings };
     if (id === 'setTitle') st.title = ev.target.value.trim() || '우리 둘의 일기장';
     if (id === 'setStart') st.startDate = ev.target.value || todayStr();
@@ -902,9 +917,22 @@ document.addEventListener('change', async (ev) => {
 });
 document.addEventListener('input', (ev) => {
   const id = ev.target.id;
-  if (id === 'wTitle') { DRAFT = ensureDraft(view.params); DRAFT.title = ev.target.value; }
-  if (id === 'wBody') { DRAFT = ensureDraft(view.params); DRAFT.body = ev.target.value; }
+  if (id === 'wTitle') { DRAFT = ensureDraft(view.params); DRAFT.title = ev.target.value; return; }
+  if (id === 'wBody') { DRAFT = ensureDraft(view.params); DRAFT.body = ev.target.value; return; }
+  if (id === 'setTitle' || id === 'setMine' || id === 'setOther') {
+    const st = { ...S.settings };
+    const v = ev.target.value;
+    if (id === 'setTitle') st.title = v.trim() || '우리 둘의 일기장';
+    if (id === 'setMine') { if (S.role === 'A') st.nameA = v.trim() || '나'; else st.nameB = v.trim() || '오빠'; }
+    if (id === 'setOther') { if (S.role === 'A') st.nameB = v.trim() || '오빠'; else st.nameA = v.trim() || '나'; }
+    st.updatedAt = Date.now();
+    S.settings = st;
+    saveLocal();
+    clearTimeout(settingsTimer);
+    settingsTimer = setTimeout(() => guarded(() => pushState(true), 'settings'), 1000);
+  }
 });
+let settingsTimer = null;
 
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && ev.target.id === 'cmtInput') {
