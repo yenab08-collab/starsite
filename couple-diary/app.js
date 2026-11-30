@@ -473,7 +473,7 @@ function viewHome() {
 
   const ava = (role) => todays[role]
     ? `<div class="avat ${role === 'B' ? 'b' : ''}">${esc(todays[role])}</div>`
-    : `<div class="avat empty ${role === 'B' ? 'b' : ''}">·</div>`;
+    : `<div class="avat void ${role === 'B' ? 'b' : ''}">·</div>`;
 
   const cards = list.length ? list.map(d => {
     const preview = (d.body || '').replace(/\s+/g, ' ').trim();

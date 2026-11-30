@@ -80,7 +80,7 @@ input,textarea,select{font-family:inherit;color:inherit}
 .moodpair .who{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);font-weight:600}
 .avat{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:21px;background:#FFF6F8;border:1px solid #FBE3E8}
 .avat.b{background:#F1F6FF;border-color:#DFEAFB}
-.avat.empty{font-size:15px;color:#CDC3BE}
+.avat.void{font-size:15px;color:#CDC3BE}
 
 /* diary list */
 .dlist{display:flex;flex-direction:column;gap:12px}
