@@ -1051,7 +1051,7 @@ async function doImport(file) {
       if (!S.shardOf[d.id]) S.shardOf[d.id] = await pickShard();
       if (JSON.stringify(S.diaries[d.id]) !== before) n++;
     }
-    if (j.settings) S.settings = { ...S.settings, ...j.settings, updatedAt: Date.now() };
+    if (j.settings) { S.settings = { ...S.settings, ...j.settings, updatedAt: Date.now() }; fixSettings(); }
     if (Array.isArray(j.buckets)) S.buckets = S.buckets.concat(j.buckets.filter(b => !S.buckets.some(x => x.id === b.id)));
     saveLocal(); render();
     toast(n ? `${n}개 일기를 불러왔어` : '이미 같은 기록이 다 있어');
