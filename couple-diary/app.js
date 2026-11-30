@@ -207,7 +207,7 @@ function mergeDiary(a, b) {
 }
 function applyState(o) {
   if (!o) return;
-  if (o.settings && (+o.settings.updatedAt || 0) >= (+S.settings.updatedAt || 0)) S.settings = { ...S.settings, ...o.settings };
+  if (o.settings && (+o.settings.updatedAt || 0) >= (+S.settings.updatedAt || 0)) { S.settings = { ...S.settings, ...o.settings }; fixSettings(); }
   const m = new Map(S.buckets.map(b => [b.id, b]));
   for (const b of (o.buckets || [])) {
     const prev = m.get(b.id);
@@ -258,6 +258,7 @@ function loadLocal() {
     if (Array.isArray(j.shards) && j.shards.length) S.shards = [...new Set([S.base, ...j.shards])];
     if (j.counts) S.counts = j.counts;
     if (j.lastSync) S.lastSync = j.lastSync;
+    fixSettings();
   } catch (e) { console.warn('local load failed', e); }
 }
 
@@ -391,6 +392,18 @@ function dday() {
   return Math.round((t - s) / 86400000) + 1;
 }
 function nameOf(role) { return role === 'A' ? (S.settings.nameA || '나') : (S.settings.nameB || '오빠'); }
+function josa(word, withB, withoutB) {
+  const s = String(word || '');
+  if (!s) return withB;
+  const c = s.charCodeAt(s.length - 1);
+  if (c < 0xac00 || c > 0xd7a3) return withB;
+  return ((c - 0xac00) % 28) ? withB : withoutB;
+}
+function fixSettings() {
+  const v = S.settings.startDate;
+  const ok = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + 'T00:00:00'));
+  if (!ok) S.settings = { ...S.settings, startDate: todayStr() };
+}
 function todayQuestion() {
   const d = new Date();
   const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
@@ -839,7 +852,7 @@ document.addEventListener('click', async (ev) => {
     S.role = t.dataset.role;
     localStorage.setItem(K.role, S.role);
     render();
-    toast(`이 기기에서는 ${nameOf(S.role)}으로 기록돼`);
+    toast(`이 기기에서는 ${nameOf(S.role)}${josa(nameOf(S.role), '으로', '로')} 기록돼`);
     return;
   }
   if (act === 'cache-refresh') {
