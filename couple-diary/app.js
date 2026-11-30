@@ -308,7 +308,7 @@ async function pull({ force = false } = {}) {
     if (S.online) await flushPending();
   } finally {
     pulling = false;
-    if (view.name === 'settings') render();
+    updateSyncLine();
   }
 }
 
@@ -442,6 +442,10 @@ async function compressPhoto(file, budget = 40000) {
 function render() {
   if (!S.locked) {
     const c = $('#content');
+    const act = document.activeElement;
+    const actId = act && act.id ? act.id : null;
+    const actVal = actId && 'value' in act ? act.value : null;
+    const actSel = actId && act.selectionStart != null ? act.selectionStart : null;
     const tabs = ['home', 'calendar', 'bucket', 'settings'];
     const activeTab = tabs.includes(view.name) ? view.name : (view.params.tab || 'home');
     document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === activeTab));
@@ -452,6 +456,14 @@ function render() {
     else if (view.name === 'calendar') c.innerHTML = viewCalendar();
     else if (view.name === 'bucket') c.innerHTML = viewBucket();
     else if (view.name === 'settings') c.innerHTML = viewSettings();
+    if (actId && actVal !== null) {
+      const el = document.getElementById(actId);
+      if (el && 'value' in el) {
+        el.value = actVal;
+        try { el.focus({ preventScroll: true }); } catch (e) {}
+        if (actSel != null && el.setSelectionRange) { try { el.setSelectionRange(actSel, actSel); } catch (e) {} }
+      }
+    }
   }
   updateLock();
 }
@@ -712,12 +724,23 @@ function viewSettings() {
       <div class="srow"><div class="lab">이 기기에서 다시 받기<small>기기 사본을 지우고 원격에서 새로 불러와</small></div><button class="act" data-act="cache-refresh">새로고침</button></div>
     </div>
 
-    <div class="sync">${conn}</div>
-    <div class="sync" style="padding-top:0">마지막 동기화 ${lastTxt} · 방 코드 <b style="color:var(--ink-2)">${esc(S.room)}</b></div>
+    <div class="sync" id="syncLine">${conn}</div>
+    <div class="sync" id="syncTime" style="padding-top:0">마지막 동기화 ${lastTxt} · 방 코드 <b style="color:var(--ink-2)">${esc(S.room)}</b></div>
     <div class="note">일기는 두 사람 폰에서만 열리는 암호문으로 저장돼. 링크를 아는 사람이 있어도 내용은 읽을 수 없어.</div>
   </div>`;
 }
 function otherOf(r) { return r === 'A' ? 'B' : 'A'; }
+function updateSyncLine() {
+  const line = $('#syncLine');
+  if (!line) return;
+  const conn = S.online === true ? `<span class="dot ok"></span>두 기기와 연결됨` : S.online === false ? `<span class="dot bad"></span>연결이 끊겼어 · 다시 시도 중` : `<span class="dot"></span>연결 확인 중...`;
+  line.innerHTML = conn;
+  const t = $('#syncTime');
+  if (t && S.lastSync) {
+    const d = new Date(S.lastSync);
+    t.innerHTML = `마지막 동기화 ${pad2(d.getHours())}:${pad2(d.getMinutes())} · 방 코드 <b style="color:var(--ink-2)">${esc(S.room)}</b>`;
+  }
+}
 
 /* ═══════════════ 동작 ═══════════════ */
 document.addEventListener('click', async (ev) => {
@@ -1027,6 +1050,12 @@ async function checkPin() {
 $('#pad').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b) pressKey(b.dataset.k);
+});
+// 물리 키보드로도 잠금 해제(데스크톱·태블릿)
+document.addEventListener('keydown', (e) => {
+  if (!S.locked) return;
+  if (/^\d$/.test(e.key)) { pressKey(e.key); }
+  else if (e.key === 'Backspace') { pressKey('del'); }
 });
 
 /* ═══════════════ 부팅 ═══════════════ */
