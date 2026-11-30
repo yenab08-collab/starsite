@@ -554,7 +554,8 @@ function viewWrite() {
       <label>사진</label>
       ${d.photo
         ? `<div class="photo-preview"><img src="${d.photo}" alt=""><button class="rm" data-act="photo-rm">✕</button></div>`
-        : `<button class="photo-add" data-act="photo-add">📷 사진 한 장 함께 남기기</button>`}
+        : `<label class="photo-add">📷 사진 한 장 함께 남기기
+             <input type="file" id="photoInput" accept="image/*"></label>`}
     </div>
     <div class="field">
       <label>날짜</label>
@@ -738,21 +739,7 @@ document.addEventListener('click', async (ev) => {
     return;
   }
   if (act === 'photo-add') {
-    const inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*';
-    inp.onchange = async () => {
-      const f = inp.files && inp.files[0];
-      if (!f) return;
-      toast('사진 다듬는 중...');
-      try {
-        const url = await compressPhoto(f, 38000);
-        DRAFT = ensureDraft(view.params);
-        DRAFT.photo = url;
-        render();
-        toast('사진 준비 완료');
-      } catch (e) { toast('사진을 못 불러왔어'); }
-    };
-    inp.click();
+    $('#photoInput')?.click();
     return;
   }
   if (act === 'photo-rm') { if (DRAFT) DRAFT.photo = null; render(); return; }
@@ -861,6 +848,19 @@ document.addEventListener('click', async (ev) => {
 
 document.addEventListener('change', async (ev) => {
   const id = ev.target.id;
+  if (id === 'photoInput') {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    toast('사진 다듬는 중...');
+    try {
+      const url = await compressPhoto(f, 38000);
+      DRAFT = ensureDraft(view.params);
+      DRAFT.photo = url;
+      render();
+      toast('사진 준비 완료');
+    } catch (e) { toast('사진을 못 불러왔어'); }
+    return;
+  }
   if (id === 'wDate') { DRAFT = ensureDraft(view.params); DRAFT.date = ev.target.value || todayStr(); return; }
   if (id === 'wTitle') { DRAFT = ensureDraft(view.params); DRAFT.title = ev.target.value; return; }
   if (id === 'wBody') { DRAFT = ensureDraft(view.params); DRAFT.body = ev.target.value; return; }
