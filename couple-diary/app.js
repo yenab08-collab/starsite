@@ -733,7 +733,10 @@ function viewSettings() {
     <div class="sgroup">
       <h3>백업</h3>
       <div class="srow"><div class="lab">JSON으로 내보내기<small>사진 포함 전체 기록</small></div><button class="act" data-act="export">내보내기</button></div>
-      <div class="srow"><div class="lab">JSON 불러오기<small>내보낸 파일로 복원</small></div><button class="act" data-act="import">불러오기</button></div>
+      <div class="srow"><div class="lab">JSON 불러오기<small>내보낸 파일로 복원</small></div>
+        <div class="import-wrap"><button class="act" type="button">불러오기</button>
+          <input type="file" id="importInput" accept="application/json,.json"></div>
+      </div>
       <div class="srow"><div class="lab">이 기기에서 다시 받기<small>기기 사본을 지우고 원격에서 새로 불러와</small></div><button class="act" data-act="cache-refresh">새로고침</button></div>
     </div>
 
@@ -869,7 +872,7 @@ document.addEventListener('click', async (ev) => {
   if (act === 'pin-change') { openPinSheet(); return; }
   if (act === 'copy-link') { await copyShareLink(); return; }
   if (act === 'export') { exportJson(); return; }
-  if (act === 'import') { pickImport(); return; }
+  if (act === 'import') { $('#importInput')?.click(); return; }
   if (act === 'sheet-close') { closeSheet(); return; }
   if (act === 'reload') { location.reload(); return; }
   if (act === 'bucket-save') {
@@ -891,6 +894,11 @@ document.addEventListener('click', async (ev) => {
 
 document.addEventListener('change', async (ev) => {
   const id = ev.target.id;
+  if (id === 'importInput') {
+    const f = ev.target.files && ev.target.files[0];
+    if (f) await doImport(f);
+    return;
+  }
   if (id === 'photoInput') {
     const f = ev.target.files && ev.target.files[0];
     if (!f) return;
@@ -1030,31 +1038,28 @@ function exportJson() {
   toast('백업 파일을 내려받았어');
 }
 function pickImport() {
-  const inp = document.createElement('input');
-  inp.type = 'file'; inp.accept = 'application/json,.json';
-  inp.onchange = async () => {
-    const f = inp.files && inp.files[0];
-    if (!f) return;
-    try {
-      const j = JSON.parse(await f.text());
-      let n = 0;
-      for (const d of Object.values(j.diaries || {})) {
-        if (!d || !d.id) continue;
-        S.diaries[d.id] = mergeDiary(S.diaries[d.id], d);
-        if (!S.shardOf[d.id]) S.shardOf[d.id] = await pickShard();
-        n++;
-      }
-      if (j.settings) S.settings = { ...S.settings, ...j.settings, updatedAt: Date.now() };
-      if (Array.isArray(j.buckets)) S.buckets = S.buckets.concat(j.buckets.filter(b => !S.buckets.some(x => x.id === b.id)));
-      saveLocal(); render();
-      toast(`${n}개 일기를 불러왔어`);
-      guarded(async () => {
-        for (const d of Object.values(j.diaries || {})) { try { await pushDiary(d.id, true); } catch (e) {} }
-        await pushState(true);
-      }, 'import');
-    } catch (e) { toast('파일을 읽을 수 없어'); }
-  };
-  inp.click();
+  $('#importInput')?.click();
+}
+async function doImport(file) {
+  try {
+    const j = JSON.parse(await file.text());
+    let n = 0;
+    for (const d of Object.values(j.diaries || {})) {
+      if (!d || !d.id) continue;
+      const before = JSON.stringify(S.diaries[d.id] || null);
+      S.diaries[d.id] = mergeDiary(S.diaries[d.id], d);
+      if (!S.shardOf[d.id]) S.shardOf[d.id] = await pickShard();
+      if (JSON.stringify(S.diaries[d.id]) !== before) n++;
+    }
+    if (j.settings) S.settings = { ...S.settings, ...j.settings, updatedAt: Date.now() };
+    if (Array.isArray(j.buckets)) S.buckets = S.buckets.concat(j.buckets.filter(b => !S.buckets.some(x => x.id === b.id)));
+    saveLocal(); render();
+    toast(n ? `${n}개 일기를 불러왔어` : '이미 같은 기록이 다 있어');
+    guarded(async () => {
+      for (const d of Object.values(j.diaries || {})) { try { await pushDiary(d.id, true); } catch (e) {} }
+      await pushState(true);
+    }, 'import');
+  } catch (e) { toast('파일을 읽을 수 없어'); }
 }
 
 /* ═══════════════ 잠금 ═══════════════ */
