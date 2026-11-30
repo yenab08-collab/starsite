@@ -92,6 +92,7 @@ let DRAFT = null;
 let pinBuf = '';
 let PIN = '0000';
 let pendingJoin = null;
+let needRolePick = false;
 
 /* ─────────── 토스트 / 시트 ─────────── */
 let toastTimer = null;
@@ -855,8 +856,17 @@ document.addEventListener('click', async (ev) => {
   if (act === 'role') {
     S.role = t.dataset.role;
     localStorage.setItem(K.role, S.role);
+    localStorage.setItem('cd.role.' + S.room, S.role);
     render();
     toast(`이 기기에서는 ${nameOf(S.role)}${josa(nameOf(S.role), '으로', '로')} 기록돼`);
+    return;
+  }
+  if (act === 'role-pick') {
+    S.role = t.dataset.role;
+    localStorage.setItem(K.role, S.role);
+    localStorage.setItem('cd.role.' + S.room, S.role);
+    closeSheet(); render();
+    toast(`${nameOf(S.role)}${josa(nameOf(S.role), '으로', '로')} 기록할게`);
     return;
   }
   if (act === 'cache-refresh') {
@@ -1009,8 +1019,26 @@ function openPinSheet() {
     <div class="row"><button class="no" data-act="sheet-close">취소</button><button class="ok" data-act="pin-save">저장</button></div>`);
   setTimeout(() => $('#pinNew')?.focus(), 60);
 }
-function openJoinSheet(hashRoom) {
-  sheet(`<h3>공유 링크로 들어왔어</h3><p>이 링크의 일기장으로 이동할까?<br>지금 기기에 있던 일기는 그대로 남아 있어.</p>
+function openRoleSheet() {
+  const nA = nameOf('A'), nB = nameOf('B');
+  sheet(`<h3>이 일기장에서 나는?</h3><p>내 일기가 어떤 이름으로 남을지 정해 줘.<br>나중에 설정에서 바꿀 수 있어.</p>
+    <div class="row"><button class="no" data-act="role-pick" data-role="A">${esc(nA)}</button><button class="ok" data-act="role-pick" data-role="B">${esc(nB)}</button></div>`);
+}
+
+async function afterUnlock() {
+  if (pendingJoin) { const r = pendingJoin; pendingJoin = null; openJoinSheet(r); return; }
+  if (needRolePick) {
+    needRolePick = false;
+    const hasData = Object.keys(S.diaries).length > 0 || (+S.settings.updatedAt > 0);
+    if (hasData) { openRoleSheet(); return; }
+    S.role = 'A';
+    localStorage.setItem(K.role, 'A');
+    localStorage.setItem('cd.role.' + S.room, 'A');
+    render();
+  }
+}
+
+function openJoinSheet(hashRoom) {  sheet(`<h3>공유 링크로 들어왔어</h3><p>이 링크의 일기장으로 이동할까?<br>지금 기기에 있던 일기는 그대로 남아 있어.</p>
     <div class="row"><button class="no" data-act="sheet-close">그냥 쓰기</button><button class="ok" id="joinYes">이동</button></div>`);
   setTimeout(() => { const b = $('#joinYes'); if (b) b.onclick = async () => { closeSheet(); await initRoom(hashRoom); }; }, 30);
 }
@@ -1087,7 +1115,7 @@ async function checkPin() {
     updateLock();
     render();
     await startupSync();
-    if (pendingJoin) { const r = pendingJoin; pendingJoin = null; openJoinSheet(r); }
+    await afterUnlock();
   } else {
     const dots = $('#dots');
     dots.classList.add('shake');
@@ -1116,6 +1144,9 @@ async function initRoom(room) {
   S.settings = { title: '우리 둘의 일기장', nameA: '나', nameB: '오빠', startDate: todayStr(), updatedAt: 0 };
   localStorage.setItem(K.room, room);
   history.replaceState(null, '', '#r=' + room);
+  const savedRole = localStorage.getItem('cd.role.' + room);
+  S.role = savedRole || 'A';
+  needRolePick = !savedRole;
   KEY = await deriveKey(room);
   loadLocal();
   S.locked = true;
@@ -1132,7 +1163,6 @@ async function startupSync() {
 }
 async function boot() {
   PIN = localStorage.getItem(K.pin) || '0000';
-  S.role = localStorage.getItem(K.role) || 'A';
   const hash = new URLSearchParams(location.hash.replace(/^#/, '')).get('r');
   const stored = localStorage.getItem(K.room);
   const clean = (hash || '').replace(/[^a-z0-9]/g, '');
