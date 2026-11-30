@@ -91,6 +91,7 @@ let calMonth = new Date();
 let DRAFT = null;
 let pinBuf = '';
 let PIN = '0000';
+let pendingJoin = null;
 
 /* ─────────── 토스트 / 시트 ─────────── */
 let toastTimer = null;
@@ -1086,6 +1087,7 @@ async function checkPin() {
     updateLock();
     render();
     await startupSync();
+    if (pendingJoin) { const r = pendingJoin; pendingJoin = null; openJoinSheet(r); }
   } else {
     const dots = $('#dots');
     dots.classList.add('shake');
@@ -1137,7 +1139,7 @@ async function boot() {
   if (clean && clean.length >= 8 && stored && stored !== clean) {
     // 다른 방 링크로 들어온 경우 → 기존 방을 유지한 채 잠금화면 표시, 선택은 시트에서
     await initRoom(stored);
-    openJoinSheet(clean);
+    pendingJoin = clean;
   } else {
     const room = clean && clean.length >= 8 ? clean : (stored || uid(10));
     await initRoom(room);
