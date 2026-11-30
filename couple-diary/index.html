@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리 둘의 일기장</title>
+<meta name="theme-color" content="#FFFDF9">
+<meta name="description" content="둘이서 쓰는 교환일기 — 사진, 기분, 댓글, 하트까지">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="우리 일기">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ── 잠금 화면 ── -->
+  <section class="lock" id="lock">
+    <div class="lock-inner">
+      <div class="lock-heart">💌</div>
+      <h1 class="lock-title" id="lockTitle">우리 둘의 일기장</h1>
+      <p class="lock-sub" id="lockSub">비밀번호 4자리를 입력해 줘</p>
+      <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+      <div class="pad" id="pad">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <button data-k="empty" class="ghost"></button>
+        <button data-k="0">0</button>
+        <button data-k="del" class="del">⌫</button>
+      </div>
+      <p class="lock-hint" id="lockHint">처음이면 <b>0000</b></p>
+    </div>
+  </section>
+
+  <!-- ── 본문 ── -->
+  <div class="shell" id="shell" hidden>
+    <main id="content"></main>
+
+    <button class="fab" id="fab" aria-label="일기 쓰기">
+      <svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+
+    <nav class="tabbar" id="tabbar">
+      <button data-tab="home" class="on"><span class="ico">📔</span>일기</button>
+      <button data-tab="calendar"><span class="ico">🗓️</span>달력</button>
+      <button data-tab="bucket"><span class="ico">🎁</span>버킷</button>
+      <button data-tab="settings"><span class="ico">⚙️</span>설정</button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet"></div></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
