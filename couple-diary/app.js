@@ -93,6 +93,7 @@ let pinBuf = '';
 let PIN = '0000';
 let pendingJoin = null;
 let needRolePick = false;
+let joinedByLink = false;
 
 /* ─────────── 토스트 / 시트 ─────────── */
 let toastTimer = null;
@@ -1030,7 +1031,7 @@ async function afterUnlock() {
   if (needRolePick) {
     needRolePick = false;
     const hasData = Object.keys(S.diaries).length > 0 || (+S.settings.updatedAt > 0);
-    if (hasData) { openRoleSheet(); return; }
+    if (joinedByLink || hasData) { openRoleSheet(); return; }
     S.role = 'A';
     localStorage.setItem(K.role, 'A');
     localStorage.setItem('cd.role.' + S.room, 'A');
@@ -1040,7 +1041,7 @@ async function afterUnlock() {
 
 function openJoinSheet(hashRoom) {  sheet(`<h3>공유 링크로 들어왔어</h3><p>이 링크의 일기장으로 이동할까?<br>지금 기기에 있던 일기는 그대로 남아 있어.</p>
     <div class="row"><button class="no" data-act="sheet-close">그냥 쓰기</button><button class="ok" id="joinYes">이동</button></div>`);
-  setTimeout(() => { const b = $('#joinYes'); if (b) b.onclick = async () => { closeSheet(); await initRoom(hashRoom); }; }, 30);
+  setTimeout(() => { const b = $('#joinYes'); if (b) b.onclick = async () => { closeSheet(); await initRoom(hashRoom, true); }; }, 30);
 }
 
 async function copyShareLink() {
@@ -1135,7 +1136,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ═══════════════ 부팅 ═══════════════ */
-async function initRoom(room) {
+async function initRoom(room, joined = false) {
   S.room = room;
   S.base = 'cd-' + room;
   S.shards = [S.base];
@@ -1146,7 +1147,8 @@ async function initRoom(room) {
   history.replaceState(null, '', '#r=' + room);
   const savedRole = localStorage.getItem('cd.role.' + room);
   S.role = savedRole || 'A';
-  needRolePick = !savedRole;
+  joinedByLink = joined;
+  needRolePick = joined || !savedRole;
   KEY = await deriveKey(room);
   loadLocal();
   S.locked = true;
@@ -1170,9 +1172,11 @@ async function boot() {
     // 다른 방 링크로 들어온 경우 → 기존 방을 유지한 채 잠금화면 표시, 선택은 시트에서
     await initRoom(stored);
     pendingJoin = clean;
+  } else if (clean && clean.length >= 8) {
+    // 공유 링크로 처음 들어온 기기(상대 폰)
+    await initRoom(clean, true);
   } else {
-    const room = clean && clean.length >= 8 ? clean : (stored || uid(10));
-    await initRoom(room);
+    await initRoom(stored || uid(10));
   }
   updateLock();
 }
