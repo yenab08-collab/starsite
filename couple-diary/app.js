@@ -890,6 +890,15 @@ document.addEventListener('keydown', (ev) => {
   }
 });
 
+/* 탭바 · 글쓰기 버튼 */
+$('#tabbar').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-tab]');
+  if (!b) return;
+  DRAFT = null;
+  go(b.dataset.tab);
+});
+$('#fab').addEventListener('click', () => { DRAFT = null; go('write', {}); });
+
 /* ── 저장 흐름 ── */
 async function saveDiary() {
   const draft = ensureDraft(view.params);
