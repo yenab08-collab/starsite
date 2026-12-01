@@ -118,6 +118,7 @@
   .ytmeta{margin:7px 2px 0;text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#5f6a7d;line-height:1.5}
   .acts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
   .acts .btn{padding:14px 8px;font-size:13.5px}
+  a.btn{text-decoration:none}
   .again{margin-top:10px;background:none;border:0;color:#8b95a8;font-size:12.5px;font-family:var(--sans);text-decoration:underline;text-underline-offset:3px;padding:12px;width:100%;cursor:pointer}
   .foot{margin-top:18px;text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:#49536a}
   .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:rgba(20,20,30,.96);border:1px solid var(--line);color:var(--mint);font-size:12.5px;padding:11px 16px;border-radius:999px;opacity:0;transition:opacity .22s, transform .22s;pointer-events:none;z-index:50}
@@ -195,7 +196,7 @@
     </div>
     <div class="acts">
       <button class="btn ghost" id="btnSave">↓ 카드 저장</button>
-      <button class="btn primary" id="btnX">X 결과 공유</button>
+      <a class="btn primary" id="btnX" href="#" target="_blank" rel="noopener noreferrer">X 결과 공유</a>
     </div>
     <button class="again" id="btnAgain">&lt; 테스트 다시하기</button>
     <div class="foot">나랑 어울리는 보카로 곡은? · 10문항</div>
@@ -435,25 +436,23 @@
     a.href = "https://www.youtube.com/watch?v=" + s.yt;
     $("rYtMeta").textContent = s.jp + " / " + s.prod + " · " + s.vocal + " — " + s.ch;
     $("sysBar").textContent = "[ MATCH ]";
+    $("btnX").href = xIntent(s);
   }
 
   function esc(t){ return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
   /* ---------- X share ---------- */
-  function shareX(){
-    var s = SONGS[current];
+  function xIntent(s){
     var text = "나랑 어울리는 보카로 곡은?\n\n" +
       "내 결과 : \u300a" + s.ko + "\u300b\n" + s.nick + "\n\n" +
       "10문항으로 알아보는 나의 보카로 본체";
-    var url = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) +
-              "&url=" + encodeURIComponent(SITE);
-    var a = document.createElement("a");
-    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    return "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) +
+           "&url=" + encodeURIComponent(SITE);
   }
 
+  function shareX(){
+    window.open(xIntent(SONGS[current]), "_blank", "noopener");
+  }
   /* ---------- card image (canvas) ---------- */
   function roundRect(ctx,x,y,w,h,r){
     ctx.beginPath();
@@ -645,7 +644,7 @@
   $("btnStart").addEventListener("click", startQuiz);
   $("btnAgain").addEventListener("click", function(){ $("sysBar").textContent = "[ ONLINE ]"; startQuiz(); });
   $("btnSave").addEventListener("click", saveCard);
-  $("btnX").addEventListener("click", shareX);
+  // btnX is a real link: its href is set when the result renders
 
   // preload nothing; keep console clean
 })();
