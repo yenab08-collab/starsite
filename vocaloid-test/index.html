@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0e14">
+<title>나랑 어울리는 보카로 곡은?</title>
+<meta name="description" content="10문항으로 알아보는 나의 보카로 본체. 보카로 11곡 중 나랑 찰떡인 곡과 어울리는 이유까지.">
+<meta property="og:title" content="나랑 어울리는 보카로 곡은?">
+<meta property="og:description" content="10문항으로 알아보는 나의 보카로 본체 · 결과 11곡 중 1곡">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e0e14'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%2339e5c8'%3E%E2%99%AA%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0e0e14;
+    --panel:#12121b;
+    --panel2:#171722;
+    --line:rgba(57,229,200,.22);
+    --mint:#39e5c8;
+    --pink:#f472b6;
+    --txt:#e7f5f2;
+    --dim:#8b95a8;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(57,229,200,.10), transparent 60%),
+      radial-gradient(700px 420px at 105% 105%, rgba(244,114,182,.10), transparent 60%),
+      var(--bg);
+    color:var(--txt);
+    font-family:var(--sans);
+    min-height:100vh;
+    min-height:100dvh;
+    display:flex;
+    justify-content:center;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    -webkit-text-size-adjust:100%;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      linear-gradient(rgba(57,229,200,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(57,229,200,.045) 1px, transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(circle at 50% 30%, #000 0%, transparent 78%);
+    -webkit-mask-image:radial-gradient(circle at 50% 30%, #000 0%, transparent 78%);
+  }
+  .wrap{width:100%;max-width:430px;position:relative;z-index:1;display:flex;flex-direction:column;padding:16px 16px 28px}
+  .bar{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--mint);padding:6px 2px 14px;text-transform:uppercase}
+  .bar .r{color:var(--dim)}
+  .screen{display:none;animation:in .32s ease both}
+  .screen.on{display:block}
+  @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .card{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(23,23,34,.92),rgba(14,14,20,.92));padding:18px}
+  .ready{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--mint);margin:2px 0 10px}
+  h1{font-size:27px;line-height:1.28;margin:0 0 10px;letter-spacing:-.01em;font-weight:800}
+  h1 .pink{color:var(--pink)}
+  .sub{margin:0;color:var(--dim);font-size:13.5px;line-height:1.6}
+  .tags{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 0}
+  .tag{font-size:11.5px;color:var(--mint);border:1px solid var(--line);border-radius:999px;padding:5px 9px;background:rgba(57,229,200,.05)}
+  .tag.pk{color:var(--pink);border-color:rgba(244,114,182,.28);background:rgba(244,114,182,.05)}
+  .info{margin:16px 0 0;padding:14px 15px;border:1px solid rgba(255,255,255,.07);border-radius:14px;background:rgba(255,255,255,.022)}
+  .info li{list-style:none;font-size:12.8px;line-height:1.75;color:#c9d5d8}
+  .info ul{margin:0;padding:0}
+  .info li b{color:var(--mint);font-weight:600}
+  .info li.pk b{color:var(--pink)}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:16px 14px;font-size:15.5px;font-weight:700;font-family:var(--sans);cursor:pointer;transition:transform .12s ease, filter .12s ease}
+  .btn:active{transform:scale(.985);filter:brightness(1.08)}
+  .btn.primary{background:var(--mint);color:#08211d;box-shadow:0 8px 26px -12px rgba(57,229,200,.9)}
+  .btn.ghost{background:transparent;color:var(--mint);border:1px solid var(--line)}
+  .btn.dark{background:rgba(255,255,255,.05);color:var(--txt);border:1px solid rgba(255,255,255,.09)}
+  .start-cta{margin-top:18px}
+
+  /* quiz */
+  .qhead{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--mint);margin-bottom:8px}
+  .qhead .n{color:var(--txt)}
+  .qhead .n span{color:var(--dim)}
+  .track{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:18px}
+  .fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--mint),#7ef3df);transition:width .3s cubic-bezier(.3,.9,.3,1)}
+  .qbox{border:1px solid var(--line);border-radius:16px;padding:18px 16px;background:linear-gradient(180deg,rgba(57,229,200,.05),rgba(57,229,200,.015));margin-bottom:16px}
+  .qtext{margin:0;font-size:19px;line-height:1.5;font-weight:700;letter-spacing:-.01em;white-space:pre-line}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{display:flex;align-items:flex-start;gap:11px;width:100%;text-align:left;padding:15px 14px;border-radius:13px;border:1px solid rgba(255,255,255,.075);background:rgba(255,255,255,.018);color:var(--txt);font-family:var(--sans);font-size:14.5px;line-height:1.45;cursor:pointer;transition:border-color .15s, background .15s, transform .12s}
+  .opt .k{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--mint);padding-top:3px;min-width:12px}
+  .opt:hover{border-color:rgba(57,229,200,.4)}
+  .opt:active{transform:scale(.99)}
+  .opt.sel{border-color:var(--mint);background:rgba(57,229,200,.13)}
+  .opt.sel .k{color:#08211d}
+  .qhint{margin:14px 2px 0;text-align:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:#5f6a7d}
+
+  /* result */
+  .res{border:1px solid rgba(57,229,200,.55);border-radius:18px;padding:18px 16px 16px;background:linear-gradient(180deg,rgba(57,229,200,.07),rgba(14,14,20,.6));box-shadow:0 0 40px -18px rgba(57,229,200,.55)}
+  .res .lab{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--mint);margin-bottom:10px}
+  .rtitle{font-size:24px;line-height:1.32;font-weight:800;margin:0 0 6px;letter-spacing:-.01em}
+  .rtitle .q{color:var(--mint)}
+  .rnick{color:var(--pink);font-size:13px;line-height:1.55;margin:0 0 14px;font-weight:600}
+  .lyric{border:1px solid rgba(244,114,182,.32);border-radius:12px;padding:12px 13px;background:rgba(244,114,182,.05);margin-bottom:14px}
+  .lyric .h{font-size:10.5px;font-family:var(--mono);letter-spacing:.1em;color:var(--pink);margin-bottom:6px}
+  .lyric p{margin:0;font-size:13.5px;line-height:1.62;color:#f4e6ee}
+  .sect{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--dim);margin:0 0 8px}
+  .traits{margin:0 0 14px;padding:0}
+  .traits li{list-style:none;font-size:13px;line-height:1.68;color:#cfdadd;padding-left:12px;position:relative}
+  .traits li::before{content:"·";position:absolute;left:2px;color:var(--mint)}
+  .duo{border-radius:12px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.025);padding:12px 13px;margin-bottom:12px}
+  .duo div{font-size:12.8px;line-height:1.7}
+  .duo .m{color:var(--mint)}
+  .duo .c{color:var(--pink)}
+  .oneline{font-size:12.5px;color:var(--dim);line-height:1.65;margin:0 0 14px}
+  .oneline b{color:#dfe9ec;font-weight:600}
+  .sig{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:#68748a;border-top:1px dashed rgba(255,255,255,.1);padding-top:12px;margin-bottom:14px}
+  .sig .x{color:var(--pink)}
+  .yt{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:14px;border-radius:13px;background:linear-gradient(180deg,#ff4d6d,#e5344f);color:#fff;text-decoration:none;font-weight:800;font-size:14.5px;box-shadow:0 10px 26px -14px rgba(229,52,79,.95)}
+  .yt:active{filter:brightness(1.06)}
+  .yt .tri{font-size:12px}
+  .ytmeta{margin:7px 2px 0;text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#5f6a7d;line-height:1.5}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+  .acts .btn{padding:14px 8px;font-size:13.5px}
+  .again{margin-top:10px;background:none;border:0;color:#8b95a8;font-size:12.5px;font-family:var(--sans);text-decoration:underline;text-underline-offset:3px;padding:12px;width:100%;cursor:pointer}
+  .foot{margin-top:18px;text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:#49536a}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:rgba(20,20,30,.96);border:1px solid var(--line);color:var(--mint);font-size:12.5px;padding:11px 16px;border-radius:999px;opacity:0;transition:opacity .22s, transform .22s;pointer-events:none;z-index:50}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:360px){h1{font-size:24px}.qtext{font-size:17.5px}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><span>VOCALOID.EXE</span><span class="r" id="sysBar">[ ONLINE ]</span></div>
+
+  <!-- START -->
+  <section class="screen on" id="scStart">
+    <div class="card">
+      <div class="ready">&gt;&gt; SYSTEM READY</div>
+      <h1>나랑 어울리는<br><span class="pink">보카로 곡은?</span></h1>
+      <p class="sub">10문항으로 알아보는 나의 보카로 본체</p>
+      <div class="tags">
+        <span class="tag">#악의하인</span>
+        <span class="tag">#로스트원의호곡</span>
+        <span class="tag">#두근어질</span>
+        <span class="tag pk">#꼭두각시피에로</span>
+        <span class="tag">#멜트</span>
+        <span class="tag pk">#연애재판</span>
+        <span class="tag">#약먹고자자</span>
+        <span class="tag pk">#월드이즈마인</span>
+        <span class="tag">#멜랑콜릭</span>
+        <span class="tag">#금요일의아침인사</span>
+        <span class="tag pk">#10년의멜로디</span>
+      </div>
+      <div class="info">
+        <ul>
+          <li>• 총 <b>10문항</b> (소요 시간 약 1분)</li>
+          <li>• 결과 : 보카로 <b>11곡</b> 중 1곡</li>
+          <li class="pk">• 결과 카드 이미지 저장 + X 공유 지원</li>
+        </ul>
+      </div>
+    </div>
+    <button class="btn primary start-cta" id="btnStart">테스트 시작하기 ▶</button>
+    <div class="foot">@NVCMXSZ · VOCALOID-TEST</div>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="screen" id="scQuiz">
+    <div class="qhead"><span class="n" id="qNum">Q 01 <span>/ 10</span></span><span id="qPct">[ 10% ]</span></div>
+    <div class="track"><div class="fill" id="qFill"></div></div>
+    <div class="qbox"><p class="qtext" id="qText"></p></div>
+    <div class="opts" id="qOpts"></div>
+    <div class="qhint">정답은 없어요 · 끌리는 대로</div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen" id="scResult">
+    <div class="res" id="resBox">
+      <div class="lab">RESULT // YOUR VOCALOID MATCH</div>
+      <h2 class="rtitle" id="rTitle"></h2>
+      <p class="rnick" id="rNick"></p>
+      <div class="lyric">
+        <div class="h">♪ 찰떡 가사 한 소절</div>
+        <p id="rLyric"></p>
+      </div>
+      <div class="sect">&gt; 특징 분석</div>
+      <ul class="traits" id="rTraits"></ul>
+      <div class="duo">
+        <div class="m" id="rMatch"></div>
+        <div class="c" id="rClash"></div>
+      </div>
+      <p class="oneline" id="rOneline"></p>
+      <div class="sig"><span>@nvcmxsz · vocaloid-test</span><span class="x">11곡 중 1곡</span></div>
+      <a class="yt" id="rYt" href="#" target="_blank" rel="noopener noreferrer">
+        <span class="tri">▶</span><span>원곡 들으러 가기</span>
+      </a>
+      <div class="ytmeta" id="rYtMeta"></div>
+    </div>
+    <div class="acts">
+      <button class="btn ghost" id="btnSave">↓ 카드 저장</button>
+      <button class="btn primary" id="btnX">X 결과 공유</button>
+    </div>
+    <button class="again" id="btnAgain">&lt; 테스트 다시하기</button>
+    <div class="foot">나랑 어울리는 보카로 곡은? · 10문항</div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var SITE = "https://yenab08-collab.github.io/starsite/vocaloid-test/";
+
+  /* ---------- 11 songs ---------- */
+  var SONGS = {
+    aku:{ko:"악의 하인", jp:"悪ノ召使", prod:"mothy_悪ノP", vocal:"鏡音レン",
+      nick:'"웃으면서 모든 걸 혼자 짊어지는 맏이형"',
+      lyric:"너는 왕녀, 나는 시종 / 운명이 갈라진 가여운 쌍둥이",
+      traits:["남이 힘들면 먼저 '내가 할게' 하고 나서는 편","욕먹어도 해명 안 하고 혼자 조용히 정리함","정작 자기 얘기는 아무한테도 안 함"],
+      match:"꼭두각시 피에로", clash:"월드 이즈 마인",
+      oneline:"누가 뭐래도 <b>네가 웃으면 되는 거야</b> — 오늘은 그만 참아도 돼요.",
+      yt:"yzpNpaS0uLc", ch:"mothy_悪ノP 공식 채널"},
+    lost:{ko:"로스트원의 호곡", jp:"ロストワンの号哭", prod:"Neru", vocal:"鏡音リン",
+      nick:'"교실 맨 뒷자리에서 제일 똑똑한데 제일 안 웃는 사람"',
+      lyric:"날 길이 몇 센치의 불신감이 / 결국엔 정맥을 찔러버려서",
+      traits:["하고 싶은 말을 삼키고 혼자 결론까지 내림","성적·스펙 얘기가 나오면 갑자기 말수가 줄어듦","'괜찮아'를 제일 많이 하는 사람"],
+      match:"두근 어질", clash:"금요일의 아침 인사",
+      oneline:"아무도 못 알아봐도 <b>네 소리는 들리고 있어요</b>. 오늘은 한 번만 틀어봐요.",
+      yt:"8oBV3jPTW4s", ch:"Neru OFFICIAL"},
+    kyu:{ko:"두근 어질", jp:"きゅうくらりん", prod:"いよわ", vocal:"可不(CeVIO)",
+      nick:'"새벽 3시 감성 과몰입러, 웃는데 눈은 안 웃는 타입"',
+      lyric:"아아, 너의 오른쪽 옆자리 / 나는 두근어질",
+      traits:["새벽에 혼자 플레이리스트 무한 반복","겉으론 밝은데 속으로는 계속 계산 중","좋아하는 사람 앞에서만 말이 이상해짐"],
+      match:"로스트원의 호곡", clash:"멜트",
+      oneline:"<b>괜찮은 척하는 사람이 제일 지쳐 있어요</b>. 오늘은 그냥 안 괜찮아도 됩니다.",
+      yt:"2b1IexhKPz4", ch:"いよわ 공식 채널"},
+    karakuri:{ko:"꼭두각시 피에로", jp:"からくりピエロ", prod:"40mP", vocal:"初音ミク",
+      nick:'"약속 2시간 전에 도착해서 혼자 기다리는 사람"',
+      lyric:"돌고 돌아 지쳐버렸어 / 숨이, 숨이 멎어버렸어",
+      traits:["약속 시간 2시간 전에 이미 도착","답장이 늦으면 시나리오 다섯 개를 써둠","좋아하는 사람 앞에서만 판단력 0"],
+      match:"연애재판", clash:"월드 이즈 마인",
+      oneline:"기다리는 쪽이 더 세게 사랑하는 거예요. <b>이제 그만 돌아도 돼요.</b>",
+      yt:"xxFkW3PCT5M", ch:"40mP 공식 채널(40meterP)"},
+    melt:{ko:"멜트", jp:"メルト", prod:"ryo (supercell)", vocal:"初音ミク",
+      nick:'"좋아한다고 말 못 해서 머리만 자르는 순정파"',
+      lyric:"아침에 눈을 떠서 가장 먼저 떠오르는 건 너 / 결심하고 앞머리를 잘랐어",
+      traits:["좋아하는 사람의 작은 변화를 다 기억함","고백은 평생 못 할 것 같은데 티는 다 냄","혼자 설레고 혼자 무너짐"],
+      match:"금요일의 아침 인사", clash:"악의 하인",
+      oneline:"오늘따라 <b>네가 제일 예뻐 보이는 이유</b>, 그거 다 맞는 거예요.",
+      yt:"XRymkHlMB-k", ch:"ryo (supercell) 공식 채널 · CPK! Remix (初音ミク)"},
+    saiban:{ko:"연애재판", jp:"恋愛裁判", prod:"40mP", vocal:"初音ミク",
+      nick:'"싸우고 나서 혼자 반성문 쓰는 타입"',
+      lyric:"말 그대로 연애재판, 너는 내게 얼마만큼의 죄를 물을래? / 최후 변론, 눈물 뒤에 네가 내린 선고는 '유죄'",
+      traits:["다툰 뒤 먼저 사과하지만 이유는 설명 못 함","상대 기분을 0.5초 만에 읽음","밀당은 못 해도 눈치는 제일 빠름"],
+      match:"꼭두각시 피에로", clash:"로스트원의 호곡",
+      oneline:"네가 먼저 사과하는 날, <b>사실 제일 억울한 사람이 너예요.</b>",
+      yt:"TXzfQ0cP1P0", ch:"40mP 공식 채널(40meterP)"},
+    kusuri:{ko:"약 먹고 자자", jp:"おくすり飲んで寝よう", prod:"もちうつね", vocal:"初音ミク",
+      nick:'"번아웃 오면 일단 눕는 회피형 생존러"',
+      lyric:"어릴 때부터 계속 엇갈리네, 문득 떠올랐어 / 약 먹고 자자",
+      traits:["힘들면 '일단 자고 내일 생각'","답장은 밀렸지만 마음은 아직 있음","유쾌한 척하다가 갑자기 잠적함"],
+      match:"두근 어질", clash:"월드 이즈 마인",
+      oneline:"안 자는 게 버티는 게 아니에요. <b>오늘은 진짜로 자요.</b>",
+      yt:"GWAtnzcbfFQ", ch:"もちうつね 공식 채널"},
+    wim:{ko:"월드 이즈 마인", jp:"ワールドイズマイン", prod:"ryo (supercell)", vocal:"初音ミク",
+      nick:'"세계에서 제일 공주님, 애교로 다 해결하는 타입"',
+      lyric:"세계에서 제일인 공주님 / 그런 대접인 거, 알아두라구",
+      traits:["좋아하는 사람에게만 오만해짐","관심 받고 싶으면 일부러 삐침","속으론 배려심이 제일 많음"],
+      match:"금요일의 아침 인사", clash:"약 먹고 자자",
+      oneline:"까칠하게 나오는 날일수록 <b>사실 더 안아주고 싶은 사람.</b>",
+      yt:"wcE7BJ64u4U", ch:"ryo (supercell) 공식 배포 음원(supercell · Topic) · CPK! Remix (初音ミク)"},
+    melan:{ko:"멜랑콜릭", jp:"メランコリック", prod:"Junky", vocal:"鏡音リン",
+      nick:'"짝사랑 3년차, 혼자 다 계획해놓는 타입"',
+      lyric:"전혀 잡히지 않는 너라는 사람 / 전혀 모르는 사이에 마음을 빼앗긴다니, 그럴 리 없잖아",
+      traits:["좋아하는 사람의 시간표를 다 알고 있음","고백은 안 하고 꿈에서만 함","혼자 좋아하고 혼자 정리함"],
+      match:"멜트", clash:"연애재판",
+      oneline:"혼자 하는 사랑도 <b>진짜 사랑이에요.</b> 그 마음 아무한테도 안 뺏겨요.",
+      yt:"86_kvUqhY-A", ch:"Junky // Clover lab. 공식 채널"},
+    kin:{ko:"금요일의 아침 인사", jp:"金曜日のおはよう", prod:"HoneyWorks", vocal:"GUMI",
+      nick:'"8시 7분에 심장 터질 것 같은 현실 순정러"',
+      lyric:"아침 인사 오디션 하고 / 머리 모양도 완벽해, OK",
+      traits:["좋아하는 사람 만나려고 전날부터 준비","인사 한마디 못 하고 하루 종일 후회","그래도 다음 주에 또 함"],
+      match:"멜트", clash:"약 먹고 자자",
+      oneline:"그 한마디, <b>다음 주에는 꼭 해보세요.</b> 상대도 기다리고 있을지 몰라요.",
+      yt:"LMj9_tDSZkA", ch:"HoneyWorks OFFICIAL"},
+    ten:{ko:"10년의 멜로디", jp:"10년의 멜로디", prod:"WyvernP", vocal:"SeeU",
+      nick:'"오래된 걸 조용히 계속 좋아하는 사람"',
+      lyric:"아무리 시간이 지나가도 / 너의 기억 한편에서 노래하고 있을게",
+      traits:["좋아하는 가수·게임·사람을 10년 단위로 좋아함","옛날 얘기 나오면 눈이 반짝임","떠난 사람 자리도 비워두지 않음"],
+      match:"로스트원의 호곡", clash:"금요일의 아침 인사",
+      oneline:"<b>오래 좋아하는 게 제일 어려운 일이에요.</b> 너는 그걸 해내는 사람.",
+      yt:"XMVa4QFs0UU", ch:"WyvernP / 와이번P 공식 채널"}
+  };
+
+  var ORDER = ["aku","lost","kyu","karakuri","melt","saiban","kusuri","wim","melan","kin","ten"];
+
+  /* ---------- 10 questions ---------- */
+  var QS = [
+    {q:"새벽 3시, 잠이 안 올 때\n나는?", o:[
+      {t:"폰 켜서 안 보는 영상 계속 넘김", w:{kyu:3,kusuri:1}},
+      {t:"이어폰 끼고 플레이리스트 정주행", w:{melt:3,melan:1}},
+      {t:"누워서 생각 정리하다 더 깊어짐", w:{lost:3,ten:1}},
+      {t:"내일 할 일 미리 체크", w:{karakuri:3,saiban:1}}
+    ]},
+    {q:"마음에 드는 사람이\n생겼다면?", o:[
+      {t:"티 안 내고 계속 관찰", w:{melan:3,ten:1}},
+      {t:"먼저 말 걸고 티를 냄", w:{wim:3,kin:1}},
+      {t:"그 사람 좋아하는 것부터 조사", w:{melt:3,saiban:1}},
+      {t:"혼자 시나리오 쓰다가 지침", w:{karakuri:3,kyu:1}}
+    ]},
+    {q:"친구가 힘들다고\n할 때 나는?", o:[
+      {t:"일단 밥 사주고 옆에 있어줌", w:{kin:3,melt:1}},
+      {t:"웃기게 만들어서 분위기 바꿈", w:{kusuri:3,wim:1}},
+      {t:"원인부터 같이 정리해줌", w:{saiban:3,karakuri:1}},
+      {t:"내가 더 힘들어짐", w:{aku:3,lost:1}}
+    ]},
+    {q:"스트레스 받으면?", o:[
+      {t:"일단 자고 내일 생각", w:{kusuri:3,ten:1}},
+      {t:"밖에 나가서 한참 걷기", w:{kin:3,melt:1}},
+      {t:"게임·영상으로 도피", w:{kusuri:3,wim:1}},
+      {t:"아무한테도 말 안 하고 삭힘", w:{aku:3,lost:1}}
+    ]},
+    {q:"단톡방에서 나는?", o:[
+      {t:"읽고 안 답하는 편", w:{lost:3,kyu:1}},
+      {t:"분위기 띄우는 쪽", w:{wim:3,kusuri:1}},
+      {t:"필요한 말만 정확히", w:{saiban:3,karakuri:1}},
+      {t:"딴 데서 조용히 보고 있음", w:{melan:3,ten:1}}
+    ]},
+    {q:"좋아하는 사람이\n다른 사람과 있다?", o:[
+      {t:"아무 일 없는 척 넘어감", w:{aku:3,melan:1}},
+      {t:"바로 물어봄", w:{wim:3,saiban:1}},
+      {t:"그날 밤에 마음 정리하고 접음", w:{kyu:3,kusuri:1}},
+      {t:"그 사람 얘기만 계속 들음", w:{melt:3,kin:1}}
+    ]},
+    {q:"내가 제일 못 견디는 건?", o:[
+      {t:"무시당하는 것", w:{lost:3,aku:1}},
+      {t:"심심한 것", w:{kin:3,kusuri:1}},
+      {t:"믿었던 사람의 배신", w:{saiban:3,karakuri:1}},
+      {t:"갑자기 다 바뀌는 것", w:{ten:3,melt:1}}
+    ]},
+    {q:"연락 스타일은?", o:[
+      {t:"답장 텀은 길지만 길게 씀", w:{ten:3,lost:1}},
+      {t:"보고 싶으면 바로 보냄", w:{ten:3,kin:1}},
+      {t:"상대 톤에 맞춰서 보냄", w:{karakuri:3,saiban:1}},
+      {t:"답장 쓰다가 지우고 안 보냄", w:{melan:3,kyu:1}}
+    ]},
+    {q:"내 플레이리스트와\n방 분위기는?", o:[
+      {t:"어둡고 축축한 새벽 감성", w:{kyu:3,kusuri:1}},
+      {t:"반짝반짝 캔디 팝", w:{wim:3,kin:1}},
+      {t:"피아노 발라드", w:{melt:3,ten:1}},
+      {t:"묵직한 스토리텔링", w:{aku:3,saiban:1}}
+    ]},
+    {q:"10년 뒤의 나는?", o:[
+      {t:"아직 같은 걸 좋아하고 있을 듯", w:{ten:3,melt:1}},
+      {t:"조용히 다른 곳에 가 있을 듯", w:{kyu:3,lost:1}},
+      {t:"세상 정복하고 있을 듯", w:{wim:3,kusuri:1}},
+      {t:"그 사람 옆에 있을 듯", w:{melan:3,kin:1}}
+    ]}
+  ];
+
+  var ans = [], idx = 0, current = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var show = function(id){
+    ["scStart","scQuiz","scResult"].forEach(function(s){ $(s).classList.toggle("on", s===id); });
+    window.scrollTo(0,0);
+  };
+
+  /* ---------- quiz ---------- */
+  function startQuiz(){
+    ans = []; idx = 0; current = null;
+    renderQ();
+    show("scQuiz");
+  }
+
+  function renderQ(){
+    var q = QS[idx];
+    $("qNum").innerHTML = "Q " + String(idx+1).padStart(2,"0") + " <span>/ 10</span>";
+    var pct = Math.round(((idx)/QS.length)*100);
+    $("qPct").textContent = "[ " + Math.max(10, Math.round(((idx+1)/QS.length)*100)) + "% ]";
+    $("qFill").style.width = pct + "%";
+    $("qText").textContent = q.q;
+    var box = $("qOpts");
+    box.innerHTML = "";
+    q.o.forEach(function(o, i){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt";
+      b.innerHTML = '<span class="k">' + "ABCD"[i] + '</span><span class="t"></span>';
+      b.querySelector(".t").textContent = o.t;
+      b.addEventListener("click", function(){
+        box.querySelectorAll(".opt").forEach(function(x){ x.classList.remove("sel"); });
+        b.classList.add("sel");
+        ans[idx] = i;
+        $("qFill").style.width = Math.round(((idx+1)/QS.length)*100) + "%";
+        setTimeout(function(){
+          if (idx < QS.length - 1) { idx++; renderQ(); }
+          else { finish(); }
+        }, 170);
+      });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- scoring ---------- */
+  function finish(){
+    var score = {}, last = {};
+    ORDER.forEach(function(k){ score[k] = 0; last[k] = -1; });
+    ans.forEach(function(choice, qi){
+      var w = QS[qi].o[choice].w;
+      Object.keys(w).forEach(function(k){
+        score[k] += w[k];
+        last[k] = qi;
+      });
+    });
+    var best = ORDER[0];
+    ORDER.forEach(function(k){
+      if (score[k] > score[best]) best = k;
+      else if (score[k] === score[best] && last[k] > last[best]) best = k;
+    });
+    current = best;
+    renderResult(best);
+    show("scResult");
+  }
+
+  function renderResult(k){
+    var s = SONGS[k];
+    $("rTitle").innerHTML = "&laquo;" + s.ko + "&raquo;";
+    $("rNick").textContent = s.nick;
+    $("rLyric").textContent = s.lyric;
+    $("rTraits").innerHTML = s.traits.map(function(t){ return "<li>" + esc(t) + "</li>"; }).join("");
+    $("rMatch").textContent = "\u2665 찰떡 궁합 : \u300a" + s.match + "\u300b";
+    $("rClash").textContent = "\u2605 상극 주의 : \u300a" + s.clash + "\u300b";
+    $("rOneline").innerHTML = "♪ 오늘의 한 줄: " + s.oneline;
+    var a = $("rYt");
+    a.href = "https://www.youtube.com/watch?v=" + s.yt;
+    $("rYtMeta").textContent = s.jp + " / " + s.prod + " · " + s.vocal + " — " + s.ch;
+    $("sysBar").textContent = "[ MATCH ]";
+  }
+
+  function esc(t){ return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  /* ---------- X share ---------- */
+  function shareX(){
+    var s = SONGS[current];
+    var text = "나랑 어울리는 보카로 곡은?\n\n" +
+      "내 결과 : \u300a" + s.ko + "\u300b\n" + s.nick + "\n\n" +
+      "10문항으로 알아보는 나의 보카로 본체";
+    var url = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) +
+              "&url=" + encodeURIComponent(SITE);
+    window.open(url, "_blank", "noopener");
+  }
+
+  /* ---------- card image (canvas) ---------- */
+  function roundRect(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+
+  function wrap(ctx, text, maxW){
+    var lines = [], line = "";
+    for (var i=0;i<text.length;i++){
+      var ch = text[i];
+      if (ch === "\n"){ lines.push(line); line=""; continue; }
+      if (ctx.measureText(line + ch).width > maxW && line){ lines.push(line); line = ch; }
+      else line += ch;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function drawCard(){
+    var s = SONGS[current];
+    var W = 1080, H = 1560;
+    var c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var ctx = c.getContext("2d");
+    var SANS = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif';
+    var MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+
+    // background
+    var g = ctx.createLinearGradient(0,0,W,H);
+    g.addColorStop(0,"#0e0e14"); g.addColorStop(1,"#101018");
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    // glow
+    var rg = ctx.createRadialGradient(120,60,20,120,60,760);
+    rg.addColorStop(0,"rgba(57,229,200,0.16)"); rg.addColorStop(1,"rgba(57,229,200,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0,0,W,H);
+    rg = ctx.createRadialGradient(1000,1500,20,1000,1500,700);
+    rg.addColorStop(0,"rgba(244,114,182,0.14)"); rg.addColorStop(1,"rgba(244,114,182,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0,0,W,H);
+    // grid
+    ctx.strokeStyle = "rgba(57,229,200,0.055)"; ctx.lineWidth = 1;
+    for (var x=0;x<W;x+=54){ ctx.beginPath(); ctx.moveTo(x+.5,0); ctx.lineTo(x+.5,H); ctx.stroke(); }
+    for (var y=0;y<H;y+=54){ ctx.beginPath(); ctx.moveTo(0,y+.5); ctx.lineTo(W,y+.5); ctx.stroke(); }
+
+    // frame
+    ctx.strokeStyle = "rgba(57,229,200,0.55)"; ctx.lineWidth = 3;
+    roundRect(ctx, 54, 54, W-108, H-108, 34); ctx.stroke();
+
+    var L = 108, R = W-108, MAXW = R-L;
+
+    // header
+    ctx.textAlign = "left"; ctx.fillStyle = "#39e5c8";
+    ctx.font = "600 25px " + MONO;
+    ctx.fillText("VOCALOID.EXE", L, 128);
+    ctx.textAlign = "right"; ctx.fillStyle = "#68748a";
+    ctx.fillText("[ 100% ]", R, 128);
+
+    // label
+    ctx.textAlign = "left"; ctx.font = "600 22px " + MONO;
+    ctx.fillText("RESULT // YOUR VOCALOID MATCH", L, 196);
+
+    // title
+    var ty = 268;
+    ctx.fillStyle = "#e7f5f2"; ctx.font = "800 76px " + SANS;
+    var tl = wrap(ctx, "\u300a" + s.ko + "\u300b", MAXW);
+    tl.forEach(function(line){ ctx.fillText(line, L, ty); ty += 88; });
+
+    // nickname
+    ty += 6;
+    ctx.fillStyle = "#f472b6"; ctx.font = "700 29px " + SANS;
+    var nl = wrap(ctx, s.nick, MAXW);
+    nl.forEach(function(line){ ctx.fillText(line, L, ty); ty += 42; });
+
+    // lyric box
+    ty += 18;
+    ctx.font = "400 29px " + SANS;
+    var lyLines = wrap(ctx, s.lyric, MAXW - 60);
+    var lh = 44, lboxH = 62 + lyLines.length*lh;
+    ctx.fillStyle = "rgba(244,114,182,0.06)";
+    ctx.strokeStyle = "rgba(244,114,182,0.34)"; ctx.lineWidth = 2;
+    roundRect(ctx, L, ty, MAXW, lboxH, 20); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f472b6"; ctx.font = "600 20px " + MONO;
+    ctx.fillText("\u266A 찰떡 가사 한 소절", L+30, ty+40);
+    ctx.fillStyle = "#f4e6ee"; ctx.font = "400 29px " + SANS;
+    lyLines.forEach(function(line, i){ ctx.fillText(line, L+30, ty+90+i*lh); });
+    ty += lboxH + 46;
+
+    // traits
+    ctx.fillStyle = "#8b95a8"; ctx.font = "600 21px " + MONO;
+    ctx.fillText("> 특징 분석", L, ty);
+    ty += 44;
+    ctx.font = "400 28px " + SANS;
+    s.traits.forEach(function(t){
+      var wl = wrap(ctx, "· " + t, MAXW);
+      wl.forEach(function(line, i){
+        ctx.fillStyle = i===0 ? "#cfdadd" : "#cfdadd";
+        ctx.fillText(line, L, ty);
+        ty += 41;
+      });
+      ty += 8;
+    });
+
+    // duo box
+    ty += 8;
+    var duoH = 150;
+    ctx.fillStyle = "rgba(255,255,255,0.03)";
+    ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = 2;
+    roundRect(ctx, L, ty, MAXW, duoH, 20); ctx.fill(); ctx.stroke();
+    ctx.font = "600 27px " + SANS;
+    ctx.fillStyle = "#39e5c8";
+    ctx.fillText("\u2665 찰떡 궁합 : \u300a" + s.match + "\u300b", L+28, ty+56);
+    ctx.fillStyle = "#f472b6";
+    ctx.fillText("\u2605 상극 주의 : \u300a" + s.clash + "\u300b", L+28, ty+110);
+    ty += duoH + 46;
+
+    // signature
+    ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 2;
+    ctx.setLineDash([8,10]);
+    ctx.beginPath(); ctx.moveTo(L, ty); ctx.lineTo(R, ty); ctx.stroke();
+    ctx.setLineDash([]);
+    ty += 42;
+    ctx.fillStyle = "#68748a"; ctx.font = "600 21px " + MONO;
+    ctx.fillText("@nvcmxsz · vocaloid-test", L, ty);
+    ctx.textAlign = "right";
+    ctx.fillText(s.jp + " / " + s.prod, R, ty);
+    ctx.textAlign = "left";
+
+    // footer
+    ctx.fillStyle = "#39e5c8"; ctx.font = "700 26px " + SANS;
+    ctx.fillText("나랑 어울리는 보카로 곡은?", L, H-128);
+    ctx.fillStyle = "#5f6a7d"; ctx.font = "400 21px " + MONO;
+    ctx.fillText("yenab08-collab.github.io/starsite/vocaloid-test", L, H-90);
+
+    return c;
+  }
+
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.classList.remove("on"); }, 2200);
+  }
+
+  function saveCard(){
+    try{
+      var c = drawCard();
+      var name = "vocaloid-test-" + current + ".png";
+      if (c.toBlob){
+        c.toBlob(function(blob){
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url; a.download = name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+          toast("결과 카드를 저장했어요 (사진 앱에서 확인)");
+        }, "image/png");
+      } else {
+        var a2 = document.createElement("a");
+        a2.href = c.toDataURL("image/png"); a2.download = name;
+        document.body.appendChild(a2); a2.click(); a2.remove();
+        toast("결과 카드를 저장했어요");
+      }
+    } catch(e){ toast("저장이 안 됐어요. 화면을 캡처해 주세요."); }
+  }
+
+  /* ---------- bind ---------- */
+  $("btnStart").addEventListener("click", startQuiz);
+  $("btnAgain").addEventListener("click", function(){ $("sysBar").textContent = "[ ONLINE ]"; startQuiz(); });
+  $("btnSave").addEventListener("click", saveCard);
+  $("btnX").addEventListener("click", shareX);
+
+  // preload nothing; keep console clean
+})();
+</script>
+</body>
+</html>
