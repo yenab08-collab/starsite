@@ -473,14 +473,107 @@
     return lines;
   }
 
+  function plain(html){
+    var d = document.createElement("div");
+    d.innerHTML = html;
+    return (d.textContent || "").replace(/\s+/g," ").trim();
+  }
+
+  function layoutCard(ctx, s, L, R, MAXW, SANS, MONO){
+    ctx.textAlign = "left"; ctx.fillStyle = "#39e5c8";
+    ctx.font = "600 25px " + MONO;
+    ctx.fillText("VOCALOID.EXE", L, 128);
+    ctx.textAlign = "right"; ctx.fillStyle = "#68748a";
+    ctx.fillText("[ 100% ]", R, 128);
+
+    ctx.textAlign = "left"; ctx.fillStyle = "#39e5c8"; ctx.font = "600 22px " + MONO;
+    ctx.fillText("RESULT // YOUR VOCALOID MATCH", L, 196);
+
+    // title
+    var ty = 274;
+    ctx.fillStyle = "#e7f5f2"; ctx.font = "800 74px " + SANS;
+    wrap(ctx, "\u300a" + s.ko + "\u300b", MAXW).forEach(function(line){ ctx.fillText(line, L, ty); ty += 86; });
+
+    // nickname
+    ty += 4;
+    ctx.fillStyle = "#f472b6"; ctx.font = "700 29px " + SANS;
+    wrap(ctx, s.nick, MAXW).forEach(function(line){ ctx.fillText(line, L, ty); ty += 42; });
+
+    // lyric box
+    ty += 20;
+    ctx.font = "400 29px " + SANS;
+    var lyLines = wrap(ctx, s.lyric, MAXW - 60);
+    var lh = 44, lboxH = 64 + lyLines.length*lh;
+    ctx.fillStyle = "rgba(244,114,182,0.06)";
+    ctx.strokeStyle = "rgba(244,114,182,0.34)"; ctx.lineWidth = 2;
+    roundRect(ctx, L, ty, MAXW, lboxH, 20); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f472b6"; ctx.font = "600 20px " + MONO;
+    ctx.fillText("\u266A 찰떡 가사 한 소절", L+30, ty+42);
+    ctx.fillStyle = "#f4e6ee"; ctx.font = "400 29px " + SANS;
+    lyLines.forEach(function(line, i){ ctx.fillText(line, L+30, ty+94+i*lh); });
+    ty += lboxH + 48;
+
+    // traits
+    ctx.fillStyle = "#8b95a8"; ctx.font = "600 21px " + MONO;
+    ctx.fillText("> 특징 분석", L, ty);
+    ty += 46;
+    ctx.fillStyle = "#cfdadd"; ctx.font = "400 28px " + SANS;
+    s.traits.forEach(function(t){
+      wrap(ctx, "· " + t, MAXW).forEach(function(line){ ctx.fillText(line, L, ty); ty += 41; });
+      ty += 9;
+    });
+
+    // duo box
+    ty += 10;
+    var duoH = 150;
+    ctx.fillStyle = "rgba(255,255,255,0.03)";
+    ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = 2;
+    roundRect(ctx, L, ty, MAXW, duoH, 20); ctx.fill(); ctx.stroke();
+    ctx.font = "600 27px " + SANS;
+    ctx.fillStyle = "#39e5c8";
+    ctx.fillText("\u2665 찰떡 궁합 : \u300a" + s.match + "\u300b", L+28, ty+56);
+    ctx.fillStyle = "#f472b6";
+    ctx.fillText("\u2605 상극 주의 : \u300a" + s.clash + "\u300b", L+28, ty+110);
+    ty += duoH + 48;
+
+    // today's line
+    ctx.fillStyle = "#39e5c8"; ctx.font = "700 23px " + SANS;
+    ctx.fillText("\u266A 오늘의 한 줄", L, ty);
+    ty += 40;
+    ctx.fillStyle = "#c9d5d8"; ctx.font = "400 27px " + SANS;
+    wrap(ctx, plain(s.oneline), MAXW).forEach(function(line){ ctx.fillText(line, L, ty); ty += 40; });
+
+    // signature
+    ty += 30;
+    ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 2;
+    ctx.setLineDash([8,10]);
+    ctx.beginPath(); ctx.moveTo(L, ty); ctx.lineTo(R, ty); ctx.stroke();
+    ctx.setLineDash([]);
+    ty += 44;
+    ctx.fillStyle = "#68748a"; ctx.font = "600 21px " + MONO;
+    ctx.textAlign = "left"; ctx.fillText("@nvcmxsz · vocaloid-test", L, ty);
+    ctx.textAlign = "right";
+    ctx.fillText(s.jp + " / " + s.prod, R, ty);
+    ctx.textAlign = "left";
+    return ty;
+  }
+
   function drawCard(){
     var s = SONGS[current];
-    var W = 1080, H = 1560;
+    var W = 1080;
+    var SANS = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif';
+    var MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+    var L = 108, R = W-108, MAXW = R-L;
+
+    /* pass 1 : measure the content height */
+    var m = document.createElement("canvas");
+    m.width = W; m.height = 10;
+    var endY = layoutCard(m.getContext("2d"), s, L, R, MAXW, SANS, MONO);
+    var H = Math.max(1180, Math.ceil(endY + 220));
+
     var c = document.createElement("canvas");
     c.width = W; c.height = H;
     var ctx = c.getContext("2d");
-    var SANS = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif';
-    var MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
 
     // background
     var g = ctx.createLinearGradient(0,0,W,H);
@@ -490,7 +583,7 @@
     var rg = ctx.createRadialGradient(120,60,20,120,60,760);
     rg.addColorStop(0,"rgba(57,229,200,0.16)"); rg.addColorStop(1,"rgba(57,229,200,0)");
     ctx.fillStyle = rg; ctx.fillRect(0,0,W,H);
-    rg = ctx.createRadialGradient(1000,1500,20,1000,1500,700);
+    rg = ctx.createRadialGradient(1000,H,20,1000,H,700);
     rg.addColorStop(0,"rgba(244,114,182,0.14)"); rg.addColorStop(1,"rgba(244,114,182,0)");
     ctx.fillStyle = rg; ctx.fillRect(0,0,W,H);
     // grid
@@ -502,90 +595,14 @@
     ctx.strokeStyle = "rgba(57,229,200,0.55)"; ctx.lineWidth = 3;
     roundRect(ctx, 54, 54, W-108, H-108, 34); ctx.stroke();
 
-    var L = 108, R = W-108, MAXW = R-L;
-
-    // header
-    ctx.textAlign = "left"; ctx.fillStyle = "#39e5c8";
-    ctx.font = "600 25px " + MONO;
-    ctx.fillText("VOCALOID.EXE", L, 128);
-    ctx.textAlign = "right"; ctx.fillStyle = "#68748a";
-    ctx.fillText("[ 100% ]", R, 128);
-
-    // label
-    ctx.textAlign = "left"; ctx.font = "600 22px " + MONO;
-    ctx.fillText("RESULT // YOUR VOCALOID MATCH", L, 196);
-
-    // title
-    var ty = 268;
-    ctx.fillStyle = "#e7f5f2"; ctx.font = "800 76px " + SANS;
-    var tl = wrap(ctx, "\u300a" + s.ko + "\u300b", MAXW);
-    tl.forEach(function(line){ ctx.fillText(line, L, ty); ty += 88; });
-
-    // nickname
-    ty += 6;
-    ctx.fillStyle = "#f472b6"; ctx.font = "700 29px " + SANS;
-    var nl = wrap(ctx, s.nick, MAXW);
-    nl.forEach(function(line){ ctx.fillText(line, L, ty); ty += 42; });
-
-    // lyric box
-    ty += 18;
-    ctx.font = "400 29px " + SANS;
-    var lyLines = wrap(ctx, s.lyric, MAXW - 60);
-    var lh = 44, lboxH = 62 + lyLines.length*lh;
-    ctx.fillStyle = "rgba(244,114,182,0.06)";
-    ctx.strokeStyle = "rgba(244,114,182,0.34)"; ctx.lineWidth = 2;
-    roundRect(ctx, L, ty, MAXW, lboxH, 20); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#f472b6"; ctx.font = "600 20px " + MONO;
-    ctx.fillText("\u266A 찰떡 가사 한 소절", L+30, ty+40);
-    ctx.fillStyle = "#f4e6ee"; ctx.font = "400 29px " + SANS;
-    lyLines.forEach(function(line, i){ ctx.fillText(line, L+30, ty+90+i*lh); });
-    ty += lboxH + 46;
-
-    // traits
-    ctx.fillStyle = "#8b95a8"; ctx.font = "600 21px " + MONO;
-    ctx.fillText("> 특징 분석", L, ty);
-    ty += 44;
-    ctx.font = "400 28px " + SANS;
-    s.traits.forEach(function(t){
-      var wl = wrap(ctx, "· " + t, MAXW);
-      wl.forEach(function(line, i){
-        ctx.fillStyle = i===0 ? "#cfdadd" : "#cfdadd";
-        ctx.fillText(line, L, ty);
-        ty += 41;
-      });
-      ty += 8;
-    });
-
-    // duo box
-    ty += 8;
-    var duoH = 150;
-    ctx.fillStyle = "rgba(255,255,255,0.03)";
-    ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = 2;
-    roundRect(ctx, L, ty, MAXW, duoH, 20); ctx.fill(); ctx.stroke();
-    ctx.font = "600 27px " + SANS;
-    ctx.fillStyle = "#39e5c8";
-    ctx.fillText("\u2665 찰떡 궁합 : \u300a" + s.match + "\u300b", L+28, ty+56);
-    ctx.fillStyle = "#f472b6";
-    ctx.fillText("\u2605 상극 주의 : \u300a" + s.clash + "\u300b", L+28, ty+110);
-    ty += duoH + 46;
-
-    // signature
-    ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 2;
-    ctx.setLineDash([8,10]);
-    ctx.beginPath(); ctx.moveTo(L, ty); ctx.lineTo(R, ty); ctx.stroke();
-    ctx.setLineDash([]);
-    ty += 42;
-    ctx.fillStyle = "#68748a"; ctx.font = "600 21px " + MONO;
-    ctx.fillText("@nvcmxsz · vocaloid-test", L, ty);
-    ctx.textAlign = "right";
-    ctx.fillText(s.jp + " / " + s.prod, R, ty);
-    ctx.textAlign = "left";
+    layoutCard(ctx, s, L, R, MAXW, SANS, MONO);
 
     // footer
+    ctx.textAlign = "left";
     ctx.fillStyle = "#39e5c8"; ctx.font = "700 26px " + SANS;
-    ctx.fillText("나랑 어울리는 보카로 곡은?", L, H-128);
+    ctx.fillText("나랑 어울리는 보카로 곡은?", L, H-118);
     ctx.fillStyle = "#5f6a7d"; ctx.font = "400 21px " + MONO;
-    ctx.fillText("yenab08-collab.github.io/starsite/vocaloid-test", L, H-90);
+    ctx.fillText("yenab08-collab.github.io/starsite/vocaloid-test", L, H-80);
 
     return c;
   }
