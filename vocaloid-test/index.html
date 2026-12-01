@@ -196,7 +196,7 @@
     </div>
     <div class="acts">
       <button class="btn ghost" id="btnSave">↓ 카드 저장</button>
-      <a class="btn primary" id="btnX" href="#" target="_blank" rel="noopener noreferrer">X 결과 공유</a>
+      <a class="btn primary" id="btnX" href="#" rel="noopener noreferrer">X 결과 공유</a>
     </div>
     <button class="again" id="btnAgain">&lt; 테스트 다시하기</button>
     <div class="foot">나랑 어울리는 보카로 곡은? · 10문항</div>
@@ -644,7 +644,14 @@
   $("btnStart").addEventListener("click", startQuiz);
   $("btnAgain").addEventListener("click", function(){ $("sysBar").textContent = "[ ONLINE ]"; startQuiz(); });
   $("btnSave").addEventListener("click", saveCard);
-  // btnX is a real link: its href is set when the result renders
+  // X share: try a new tab, fall back to this tab when the popup is blocked
+  $("btnX").addEventListener("click", function(e){
+    e.preventDefault();
+    var url = xIntent(SONGS[current]);
+    var w = null;
+    try { w = window.open(url, "_blank", "noopener"); } catch(err) { w = null; }
+    if (!w) { window.location.href = url; }
+  });
 
   // preload nothing; keep console clean
 })();
