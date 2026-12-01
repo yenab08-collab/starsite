@@ -447,7 +447,11 @@
       "10문항으로 알아보는 나의 보카로 본체";
     var url = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) +
               "&url=" + encodeURIComponent(SITE);
-    window.open(url, "_blank", "noopener");
+    var a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   /* ---------- card image (canvas) ---------- */
