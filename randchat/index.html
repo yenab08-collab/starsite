@@ -212,7 +212,7 @@
   var LOBBY = 'myao1/lobby';
   var ROOM_PREFIX = 'myao1/r-';
   var WAIT_RELAX_MS = 25000;   /* 이 시간이 지나면 관심사 무시하고 매칭 */
-  var PEER_TIMEOUT_MS = 22000;
+  var PEER_TIMEOUT_MS = 45000;
   var RECENT_BLOCK_MS = 120000;   /* 방금 헤어진 상대와 2분간 재매칭 방지 */
 
   /* ---------------- text obfuscation (중계 서버 평문 노출 완화) ---------------- */
@@ -636,7 +636,7 @@
 
     App.timers.hb = setInterval(function(){
       if(App.state === 'chatting') Bus.send(App.roomTopic, { k:'h', i:App.myId });
-    }, 4000);
+    }, 5000);
 
     App.timers.watch = setInterval(checkPeer, 2500);
 
