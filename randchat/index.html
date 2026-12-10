@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="description" content="로그인 없이 버튼 한 번으로 낯선 사람과 1:1 익명 채팅. 먀오챗.">
+<meta property="og:title" content="먀오챗 — 낯선 사람과 1:1 익명 채팅">
+<meta property="og:description" content="로그인 없이 버튼 한 번으로 낯선 사람과 1:1 익명 채팅.">
+<meta property="og:type" content="website">
+<title>먀오챗 — 낯선 사람과 1:1 익명 채팅</title>
+<style>
+  :root{ --accent:#8ee6b8; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:#0a0a0b; color:#f4f4f5;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; font-size:15px;
+    overscroll-behavior:none;
+  }
+  .app{ height:100vh; height:var(--apph,100vh); display:flex; flex-direction:column; overflow:hidden; }
+  .screen{ display:none; flex:1 1 auto; flex-direction:column; min-height:0; }
+  .screen.on{ display:flex; }
+
+  /* ---------- home ---------- */
+  .home{ flex:1 1 auto; display:flex; flex-direction:column; justify-content:center; width:100%; max-width:432px; margin:0 auto; padding:0 26px; }
+  .brand{ display:flex; align-items:center; font-size:13px; font-weight:600; color:#c7c7ce; letter-spacing:.01em; margin-bottom:34px; }
+  .brand-dot{ width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:9px; }
+  h1{ font-size:31px; line-height:1.32; letter-spacing:-.035em; font-weight:700; margin:0 0 14px; }
+  .sub{ font-size:14px; line-height:1.65; color:#8a8a93; margin:0 0 34px; }
+  .chips-label{ font-size:11.5px; color:#6b6b74; letter-spacing:.04em; margin:0 0 10px; }
+  .chips-label b{ color:#9c9ca5; font-weight:600; }
+  .chips{ display:flex; flex-wrap:wrap; margin:-4px; }
+  .chip{ margin:4px; padding:8px 13px; border-radius:999px; border:1px solid rgba(255,255,255,.11); background:transparent; color:#b4b4bd; font-size:12.5px; font-family:inherit; cursor:pointer; transition:background .15s,color .15s,border-color .15s; }
+  .chip.sel{ background:#f4f4f5; border-color:#f4f4f5; color:#0a0a0b; font-weight:600; }
+  .primary{ display:block; width:100%; height:54px; border:0; border-radius:15px; background:#f4f4f5; color:#0a0a0b; font-size:15.5px; font-weight:700; font-family:inherit; margin-top:34px; cursor:pointer; }
+  .primary:active{ opacity:.88; }
+  .hint{ margin:12px 0 0; text-align:center; font-size:11.5px; color:#63636b; }
+  .foot{ flex:0 0 auto; padding:16px 24px calc(18px + env(safe-area-inset-bottom)); text-align:center; font-size:11px; color:#54545c; line-height:1.7; }
+
+  /* ---------- waiting ---------- */
+  .wait{ flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 26px; text-align:center; }
+  .wait-dots{ display:flex; margin-bottom:24px; }
+  .wait-dots i{ width:8px; height:8px; border-radius:50%; background:var(--accent); margin:0 4px; opacity:.3; animation:blink 1.25s infinite; }
+  .wait-dots i:nth-child(2){ animation-delay:.18s; }
+  .wait-dots i:nth-child(3){ animation-delay:.36s; }
+  @keyframes blink{ 0%,80%,100%{ opacity:.22; } 40%{ opacity:1; } }
+  .wait h2{ font-size:17.5px; font-weight:600; letter-spacing:-.02em; margin:0; }
+  .wait .note{ font-size:12.5px; color:#6f6f78; margin:12px 0 0; line-height:1.6; min-height:20px; }
+  .cancel{ margin-top:30px; border:0; background:transparent; color:#8c8c95; font-size:13.5px; font-family:inherit; padding:10px 16px; cursor:pointer; }
+
+  /* ---------- chat ---------- */
+  .chat-head{ flex:0 0 auto; height:54px; display:flex; align-items:center; justify-content:space-between; padding:0 10px 0 16px; border-bottom:1px solid rgba(255,255,255,.07); }
+  .peer{ display:flex; align-items:center; min-width:0; }
+  .peer-dot{ flex:0 0 auto; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:8px; }
+  .peer-name{ font-size:13.5px; font-weight:600; color:#ececf0; }
+  .peer-status{ font-size:11.5px; color:#6c6c75; margin-left:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .head-btns{ display:flex; align-items:center; flex:0 0 auto; }
+  .tbtn{ border:0; background:transparent; color:#9d9da6; font-size:12px; font-family:inherit; padding:6px 9px; cursor:pointer; }
+  .tbtn:active{ color:#fff; }
+  .vline{ width:1px; height:13px; background:rgba(255,255,255,.11); margin:0 1px; }
+  .messages{ flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; padding:16px 14px 6px; }
+  .messages-inner{ width:100%; max-width:640px; margin:0 auto; display:flex; flex-direction:column; }
+  .row{ display:flex; margin-bottom:7px; }
+  .row.me{ justify-content:flex-end; }
+  .bubble{ max-width:79%; padding:10px 13px; border-radius:16px; font-size:14.5px; line-height:1.48; word-break:break-word; white-space:pre-wrap; }
+  .row.them .bubble{ background:#18181b; color:#ededf1; border:1px solid rgba(255,255,255,.06); border-bottom-left-radius:5px; }
+  .row.me .bubble{ background:#f4f4f5; color:#0a0a0b; border-bottom-right-radius:5px; }
+  .sys{ text-align:center; font-size:11px; color:#66666e; line-height:1.65; margin:8px 20px 14px; }
+  .typing{ flex:0 0 auto; height:18px; padding:0 18px 2px; font-size:11px; color:#6c6c75; }
+  .typing span{ opacity:0; transition:opacity .18s; }
+  .typing.on span{ opacity:1; }
+  .endbar{ flex:0 0 auto; display:none; padding:6px 14px 0; }
+  .endbar.on{ display:block; }
+  .endbar button{ width:100%; max-width:640px; display:block; margin:0 auto; height:46px; border-radius:13px; border:1px solid rgba(255,255,255,.15); background:transparent; color:#eaeaee; font-size:13.5px; font-weight:600; font-family:inherit; cursor:pointer; }
+  .endbar button:active{ opacity:.8; }
+  .composer{ flex:0 0 auto; display:flex; align-items:center; justify-content:center; padding:9px 12px calc(9px + env(safe-area-inset-bottom)); border-top:1px solid rgba(255,255,255,.07); background:#0a0a0b; }
+  .composer-inner{ width:100%; max-width:640px; display:flex; align-items:center; }
+  .composer input{ flex:1 1 auto; min-width:0; height:44px; border-radius:12px; border:1px solid rgba(255,255,255,.1); background:#141417; color:#f4f4f5; padding:0 14px; font-size:16px; font-family:inherit; outline:none; }
+  .composer input::placeholder{ color:#66666e; }
+  .composer input:focus{ border-color:rgba(255,255,255,.22); }
+  .send{ flex:0 0 auto; margin-left:8px; height:44px; padding:0 15px; border-radius:12px; border:0; background:#f4f4f5; color:#0a0a0b; font-size:13.5px; font-weight:700; font-family:inherit; cursor:pointer; }
+  .send:disabled{ opacity:.3; }
+  .offline{ flex:0 0 auto; display:none; padding:7px 16px; text-align:center; font-size:11px; color:#e8c07a; background:rgba(232,192,122,.08); border-bottom:1px solid rgba(232,192,122,.15); }
+  .offline.on{ display:block; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- HOME -->
+  <div class="screen on" id="screen-home">
+    <div class="home">
+      <div class="brand"><span class="brand-dot"></span>먀오챗</div>
+      <h1>심심한 지금,<br>누군가와 이야기해요</h1>
+      <p class="sub">로그인 없이 버튼 한 번으로<br>낯선 사람과 1:1 익명 채팅</p>
+
+      <p class="chips-label">관심사 <b>선택</b></p>
+      <div class="chips" id="chips">
+        <button class="chip" data-v="잡담">잡담</button>
+        <button class="chip" data-v="고민">고민</button>
+        <button class="chip" data-v="게임">게임</button>
+        <button class="chip" data-v="음악">음악</button>
+        <button class="chip" data-v="애니">애니</button>
+        <button class="chip" data-v="공부">공부</button>
+        <button class="chip" data-v="운동">운동</button>
+      </div>
+
+      <button class="primary" id="btn-start">채팅 시작하기</button>
+      <p class="hint" id="home-note">비워 두면 전체 랜덤으로 매칭돼요</p>
+    </div>
+    <div class="foot">대화는 저장되지 않아요<br>상대에게 개인정보를 알려주지 마세요</div>
+  </div>
+
+  <!-- WAITING -->
+  <div class="screen" id="screen-wait">
+    <div class="wait">
+      <div class="wait-dots"><i></i><i></i><i></i></div>
+      <h2 id="wait-title">상대를 찾고 있어요</h2>
+      <p class="note" id="wait-note"></p>
+      <button class="cancel" id="btn-cancel">취소</button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="screen" id="screen-chat">
+    <div class="chat-head">
+      <div class="peer">
+        <span class="peer-dot"></span>
+        <span class="peer-name" id="peer-name">낯선 사람</span>
+        <span class="peer-status" id="peer-status">익명</span>
+      </div>
+      <div class="head-btns">
+        <button class="tbtn" id="btn-next">다음 사람</button>
+        <span class="vline"></span>
+        <button class="tbtn" id="btn-leave">나가기</button>
+      </div>
+    </div>
+    <div class="offline" id="offline">연결이 잠시 끊겼어요. 다시 연결하는 중…</div>
+    <div class="messages" id="messages"><div class="messages-inner" id="messages-inner"></div></div>
+    <div class="typing" id="typing"><span>상대가 입력 중…</span></div>
+    <div class="endbar" id="endbar"><button id="btn-again">새로운 상대 찾기</button></div>
+    <div class="composer">
+      <div class="composer-inner">
+        <input id="input" type="text" placeholder="메시지 보내기" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="300">
+        <button class="send" id="btn-send" disabled>전송</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var now = function(){ return new Date().getTime(); };
+  var CHARS = 'abcdefghijkmnpqrstuvwxyz23456789';
+  function randStr(n){ var s='', i; for(i=0;i<n;i++) s += CHARS.charAt(Math.floor(Math.random()*CHARS.length)); return s; }
+  function param(name){
+    var m = location.search.match(new RegExp('[?&]'+name+'=([^&]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  /* ---------------- topics ---------------- */
+  var LOBBY = 'myao1/lobby';
+  var ROOM_PREFIX = 'myao1/r-';
+  var WAIT_RELAX_MS = 25000;   /* 이 시간이 지나면 관심사 무시하고 매칭 */
+  var PEER_TIMEOUT_MS = 22000;
+
+  /* ---------------- text obfuscation (중계 서버 평문 노출 완화) ---------------- */
+  function xorWith(s, key){
+    var out = '', i, k = 0;
+    for(i=0;i<s.length;i++){
+      out += String.fromCharCode(s.charCodeAt(i) ^ key.charCodeAt(k));
+      k = (k+1) % key.length;
+    }
+    return out;
+  }
+  function encodeBody(text, key){ try{ return xorWith(encodeURIComponent(text), key); }catch(e){ return text; } }
+  function decodeBody(body, key){ try{ return decodeURIComponent(xorWith(body, key)); }catch(e){ return body; } }
+
+  /* ---------------- MQTT over WebSocket (의존성 없음) ---------------- */
+  function utf8(str){
+    var s = unescape(encodeURIComponent(str)), a = [], i;
+    for(i=0;i<s.length;i++) a.push(s.charCodeAt(i));
+    return a;
+  }
+  function bytesToStr(bytes){
+    var s = '', i;
+    for(i=0;i<bytes.length;i++) s += String.fromCharCode(bytes[i]);
+    try{ return decodeURIComponent(escape(s)); }catch(e){ return s; }
+  }
+  function field(str){ var b = utf8(str); return [(b.length>>8)&255, b.length&255].concat(b); }
+  function remLen(n){ var a=[], d; do{ d = n % 128; n = Math.floor(n/128); if(n>0) d = d|128; a.push(d); }while(n>0); return a; }
+  function pkt(type, body){ return new Uint8Array([type].concat(remLen(body.length), body)); }
+
+  function Mq(url){
+    this.url = url; this.ws = null; this.ready = false; this.buf = [];
+    this.topics = []; this.outbox = []; this.pid = 1; this.want = false;
+    this.onPayload = null; this.onState = null;
+  }
+  Mq.prototype.open = function(){
+    this.want = true;
+    this.connect();
+  };
+  Mq.prototype.connect = function(){
+    var self = this, ws;
+    try{ ws = new WebSocket(this.url, 'mqtt'); }catch(e){ return; }
+    ws.binaryType = 'arraybuffer';
+    this.ws = ws; this.buf = [];
+    ws.onopen = function(){
+      var cid = 'myao_' + randStr(12);
+      ws.send(pkt(0x10, [].concat(field('MQTT'), [4, 0x02, 0, 50], field(cid))));
+    };
+    ws.onmessage = function(ev){ self.feed(new Uint8Array(ev.data)); };
+    ws.onerror = function(){};
+    ws.onclose = function(){
+      self.ready = false; self.ws = null;
+      if(self.onState) self.onState();
+      if(self.want) setTimeout(function(){ if(self.want) self.connect(); }, 3000);
+    };
+  };
+  Mq.prototype.feed = function(bytes){
+    var i;
+    for(i=0;i<bytes.length;i++) this.buf.push(bytes[i]);
+    this.parse();
+  };
+  Mq.prototype.parse = function(){
+    var b = this.buf;
+    while(true){
+      if(b.length < 2) return;
+      var i = 1, mult = 1, len = 0, d;
+      do{
+        if(i >= b.length) return;
+        d = b[i++]; len += (d & 127) * mult; mult *= 128;
+      }while(d & 128);
+      if(b.length < i + len) return;
+      var head = b[0], body = b.slice(i, i + len);
+      this.buf = b.slice(i + len);
+      b = this.buf;
+      this.handle(head >> 4, head & 15, body);
+    }
+  };
+  Mq.prototype.handle = function(type, flags, body){
+    var i, q;
+    if(type === 2){ /* CONNACK */
+      if(body.length > 1 && body[1] !== 0){ return; }
+      this.ready = true;
+      for(i=0;i<this.topics.length;i++) this.doSub(this.topics[i]);
+      q = this.outbox; this.outbox = [];
+      for(i=0;i<q.length;i++) this.pub(q[i][0], q[i][1]);
+      if(this.onState) this.onState();
+    } else if(type === 3){ /* PUBLISH */
+      var qos = (flags >> 1) & 3;
+      var tl = (body[0] << 8) | body[1];
+      var topic = bytesToStr(body.slice(2, 2 + tl));
+      var p = 2 + tl;
+      if(qos > 0) p += 2;
+      if(this.onPayload) this.onPayload(topic, bytesToStr(body.slice(p)));
+    }
+  };
+  Mq.prototype.sub = function(topic){
+    var i, has = false;
+    for(i=0;i<this.topics.length;i++) if(this.topics[i] === topic) has = true;
+    if(!has) this.topics.push(topic);
+    if(this.ready) this.doSub(topic);
+  };
+  Mq.prototype.doSub = function(topic){
+    if(!this.ws) return;
+    this.pid = (this.pid + 1) & 0xffff;
+    try{ this.ws.send(pkt(0x82, [].concat([(this.pid>>8)&255, this.pid&255], field(topic), [0]))); }catch(e){}
+  };
+  Mq.prototype.pub = function(topic, str){
+    if(!this.ready){
+      this.outbox.push([topic, str]);
+      if(this.outbox.length > 30) this.outbox.shift();
+      return;
+    }
+    try{ this.ws.send(pkt(0x30, [].concat(field(topic), utf8(str)))); }catch(e){}
+  };
+
+  /* ---------------- ntfy (443 HTTPS 폴백) ---------------- */
+  function Nt(){
+    this.ws = null; this.ready = false; this.names = {}; this.want = false;
+    this.onPayload = null; this.onState = null;
+  }
+  Nt.prototype.nm = function(topic){ return topic.replace(/[^A-Za-z0-9_-]/g, '_'); };
+  Nt.prototype.open = function(){ this.want = true; this.connect(); };
+  Nt.prototype.connect = function(){
+    var self = this, names = [], k, url, ws;
+    for(k in this.names) if(this.names.hasOwnProperty(k)) names.push(this.names[k]);
+    if(!names.length) return;
+    url = 'wss://ntfy.sh/' + names.join(',') + '/ws';
+    try{ ws = new WebSocket(url); }catch(e){ return; }
+    this.ws = ws;
+    ws.onopen = function(){ self.ready = true; if(self.onState) self.onState(); };
+    ws.onmessage = function(ev){
+      var d, t = null;
+      try{
+        d = JSON.parse(ev.data);
+        if(d.event !== 'message') return;
+        for(var kk in self.names) if(self.names[kk] === d.topic) t = kk;
+        if(t && self.onPayload) self.onPayload(t, d.message);
+      }catch(e){}
+    };
+    ws.onerror = function(){};
+    ws.onclose = function(){
+      self.ready = false; self.ws = null;
+      if(self.onState) self.onState();
+      if(self.want) setTimeout(function(){ if(self.want) self.connect(); }, 4000);
+    };
+  };
+  Nt.prototype.sub = function(topic){
+    var had = this.names[topic];
+    this.names[topic] = this.nm(topic);
+    if(!had && this.ws){ try{ this.ws.close(); }catch(e){} }
+    else if(!had){ this.connect(); }
+  };
+  Nt.prototype.pub = function(topic, str){
+    try{
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', 'https://ntfy.sh/' + this.nm(topic), true);
+      xhr.setRequestHeader('Content-Type', 'text/plain');
+      xhr.send(str);
+    }catch(e){}
+  };
+
+  /* ---------------- bus ---------------- */
+  var Bus = {
+    chans: [],
+    topics: {},
+    onPayload: null,
+    add: function(ch){
+      var self = this;
+      ch.onPayload = function(topic, str){ if(self.onPayload) self.onPayload(topic, str); };
+      ch.onState = function(){ Bus.status(); };
+      this.chans.push(ch);
+      ch.open();
+    },
+    subscribe: function(topic){
+      if(this.topics[topic]) return;
+      this.topics[topic] = 1;
+      for(var i=0;i<this.chans.length;i++) this.chans[i].sub(topic);
+    },
+    send: function(topic, obj){
+      obj.mid = obj.mid || (App.myId + '-' + (++App.seq));
+      var s = JSON.stringify(obj);
+      for(var i=0;i<this.chans.length;i++) this.chans[i].pub(topic, s);
+    },
+    live: function(){
+      var n = 0, i;
+      for(i=0;i<this.chans.length;i++) if(this.chans[i].ready) n++;
+      return n;
+    },
+    status: function(){
+      var el = $('offline'), live = this.live();
+      if(!el) return;
+      if(live === 0) el.className = 'offline on';
+      else el.className = 'offline';
+    }
+  };
+
+  /* ---------------- app state ---------------- */
+  var App = {
+    myId: 'u' + randStr(9),
+    interests: [],
+    state: 'home',        /* home | searching | inviting | chatting | ended */
+    peer: null,
+    room: null,
+    roomTopic: '',
+    key: 'k',
+    peerLast: 0,
+    seq: 0,
+    waitStart: 0,
+    lastTypingSent: 0,
+    seen: {},
+    timers: {}
+  };
+
+  function show(name){
+    var names = ['home','wait','chat'], i;
+    for(i=0;i<names.length;i++){
+      $('screen-' + names[i]).className = 'screen' + (names[i] === name ? ' on' : '');
+    }
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------------- home ---------------- */
+  var chips = $('chips').getElementsByTagName('button');
+  for(var ci=0; ci<chips.length; ci++){
+    chips[ci].onclick = function(){
+      var v = this.getAttribute('data-v'), idx = -1, i;
+      for(i=0;i<App.interests.length;i++) if(App.interests[i] === v) idx = i;
+      if(idx >= 0){
+        App.interests.splice(idx, 1);
+        this.className = 'chip';
+      } else {
+        if(App.interests.length >= 2){ return; }   /* 최대 2개 */
+        App.interests.push(v);
+        this.className = 'chip sel';
+      }
+      $('home-note').textContent = App.interests.length
+        ? App.interests.join(' · ') + ' 로 매칭할게요'
+        : '비워 두면 전체 랜덤으로 매칭돼요';
+    };
+  }
+
+  $('btn-start').onclick = function(){ startSearch(); };
+  $('btn-cancel').onclick = function(){ stopAll(); show('home'); };
+  $('btn-next').onclick = function(){ leaveRoom(true); };
+  $('btn-leave').onclick = function(){ leaveRoom(false); };
+  $('btn-again').onclick = function(){ startSearch(); };
+
+  /* ---------------- matching ---------------- */
+  function compatible(other){
+    var a = App.interests, b = (other && other.it) || [], i;
+    if(now() - App.waitStart > WAIT_RELAX_MS) return true;
+    if(!a.length || !b.length) return true;
+    for(i=0;i<a.length;i++) if(b.indexOf(a[i]) >= 0) return true;
+    return false;
+  }
+
+  function startSearch(){
+    stopTimers();
+    App.state = 'searching';
+    App.peer = null; App.room = null; App.roomTopic = '';
+    App.waitStart = now();
+    show('wait');
+    $('wait-title').textContent = '상대를 찾고 있어요';
+    $('wait-note').textContent = App.interests.length ? (App.interests.join(' · ') + ' 관심사로 찾는 중') : '';
+    Bus.subscribe(LOBBY);
+    Bus.send(LOBBY, { k:'p', i:App.myId, it:App.interests });
+
+    App.timers.presence = setInterval(function(){
+      if(App.state === 'searching') Bus.send(LOBBY, { k:'p', i:App.myId, it:App.interests });
+    }, 1800);
+
+    App.timers.slow = setTimeout(function(){
+      if(App.state !== 'searching') return;
+      $('wait-note').textContent = App.interests.length
+        ? '관심사를 비우면 더 빨리 만날 수 있어요'
+        : '잠시만 더 기다려 주세요';
+    }, 12000);
+  }
+
+  function stopTimers(){
+    if(App.timers.presence){ clearInterval(App.timers.presence); App.timers.presence = null; }
+    if(App.timers.slow){ clearTimeout(App.timers.slow); App.timers.slow = null; }
+    if(App.timers.invite){ clearTimeout(App.timers.invite); App.timers.invite = null; }
+    if(App.timers.hb){ clearInterval(App.timers.hb); App.timers.hb = null; }
+    if(App.timers.watch){ clearInterval(App.timers.watch); App.timers.watch = null; }
+    if(App.timers.typing){ clearTimeout(App.timers.typing); App.timers.typing = null; }
+  }
+
+  function stopAll(){
+    stopTimers();
+    App.state = 'home';
+    App.peer = null; App.room = null; App.roomTopic = '';
+  }
+
+  function onLobby(msg){
+    if(!msg || msg.i === App.myId) return;
+
+    if(msg.k === 'p'){
+      if(App.state !== 'searching') return;
+      if(!compatible(msg)) return;
+      if(App.myId < msg.i) invite(msg.i);   /* 두 쪽이 동시에 초대하지 않도록 한쪽만 */
+      return;
+    }
+    if(msg.k === 'q'){
+      if(msg.to !== App.myId) return;
+      if(App.state === 'searching' && compatible(msg)){
+        acceptInvite(msg);
+      } else if(App.state === 'inviting' && App.peer === msg.i){
+        acceptInvite(msg);                  /* 서로 동시에 초대한 경우 */
+      } else {
+        Bus.send(LOBBY, { k:'n', i:App.myId, to:msg.i });
+      }
+      return;
+    }
+    if(msg.k === 'y'){
+      if(msg.to === App.myId && App.state === 'inviting' && msg.i === App.peer){
+        if(App.timers.invite){ clearTimeout(App.timers.invite); App.timers.invite = null; }
+        enterChat(msg.r, msg.i);
+      }
+      return;
+    }
+    if(msg.k === 'n'){
+      if(msg.to === App.myId && App.state === 'inviting' && msg.i === App.peer){
+        App.state = 'searching'; App.peer = null;
+      }
+      return;
+    }
+  }
+
+  function invite(peerId){
+    App.state = 'inviting';
+    App.peer = peerId;
+    var rid = randStr(9);
+    App.room = rid; App.key = rid;
+    Bus.send(LOBBY, { k:'q', i:App.myId, to:peerId, r:rid, it:App.interests });
+    App.timers.invite = setTimeout(function(){
+      if(App.state === 'inviting'){ App.state = 'searching'; App.peer = null; }
+    }, 5000);
+  }
+
+  function acceptInvite(msg){
+    if(App.timers.slow){ clearTimeout(App.timers.slow); App.timers.slow = null; }
+    if(App.timers.invite){ clearTimeout(App.timers.invite); App.timers.invite = null; }
+    Bus.send(LOBBY, { k:'y', i:App.myId, to:msg.i, r:msg.r });
+    enterChat(msg.r, msg.i);
+    setTimeout(function(){
+      if(App.state === 'chatting') Bus.send(LOBBY, { k:'y', i:App.myId, to:msg.i, r:msg.r });
+    }, 300);
+  }
+
+  /* ---------------- room ---------------- */
+  function enterChat(roomId, peerId){
+    stopTimers();
+    App.state = 'chatting';
+    App.room = roomId;
+    App.key = roomId;
+    App.peer = peerId;
+    App.roomTopic = ROOM_PREFIX + roomId;
+    App.peerLast = now();
+    App.lastTypingSent = 0;
+
+    Bus.subscribe(App.roomTopic);
+    show('chat');
+    $('messages-inner').innerHTML = '';
+    $('endbar').className = 'endbar';
+    $('input').value = '';
+    $('input').disabled = false;
+    $('btn-send').disabled = true;
+    $('peer-status').textContent = '익명';
+    hideTyping();
+    addSystem('낯선 사람과 연결되었어요. 개인정보는 알려주지 마세요.');
+
+    App.timers.hb = setInterval(function(){
+      if(App.state === 'chatting') Bus.send(App.roomTopic, { k:'h', i:App.myId });
+    }, 4000);
+
+    App.timers.watch = setInterval(checkPeer, 2500);
+
+    setTimeout(function(){ try{ $('input').focus(); }catch(e){} }, 300);
+  }
+
+  function checkPeer(){
+    if(App.state !== 'chatting') return;
+    if(now() - App.peerLast > PEER_TIMEOUT_MS) peerGone('연결이 끊긴 것 같아요');
+  }
+
+  function peerGone(text){
+    if(App.state !== 'chatting') return;
+    App.state = 'ended';
+    if(App.timers.hb){ clearInterval(App.timers.hb); App.timers.hb = null; }
+    if(App.timers.watch){ clearInterval(App.timers.watch); App.timers.watch = null; }
+    hideTyping();
+    addSystem(text);
+    $('endbar').className = 'endbar on';
+    $('input').disabled = true;
+    $('btn-send').disabled = true;
+    $('peer-status').textContent = '연결 끊김';
+  }
+
+  function leaveRoom(next){
+    if(App.state === 'chatting' || App.state === 'ended'){
+      Bus.send(App.roomTopic, { k:'b', i:App.myId });
+    }
+    if(next) startSearch();
+    else { stopAll(); show('home'); }
+  }
+
+  function onRoom(msg){
+    if(!msg || msg.i === App.myId) return;
+    if(App.state !== 'chatting') return;
+
+    if(msg.k === 'm'){
+      App.peerLast = now();
+      hideTyping();
+      addBubble('them', decodeBody(msg.b, App.key));
+    } else if(msg.k === 't'){
+      App.peerLast = now();
+      showTyping();
+    } else if(msg.k === 'h'){
+      App.peerLast = now();
+    } else if(msg.k === 'b'){
+      peerGone('상대방이 나갔습니다');
+    }
+  }
+
+  /* ---------------- render ---------------- */
+  function addBubble(who, text){
+    var row = document.createElement('div');
+    row.className = 'row ' + (who === 'me' ? 'me' : 'them');
+    var b = document.createElement('div');
+    b.className = 'bubble';
+    b.textContent = text;            /* XSS 방지 */
+    row.appendChild(b);
+    $('messages-inner').appendChild(row);
+    scrollBottom();
+  }
+  function addSystem(text){
+    var d = document.createElement('div');
+    d.className = 'sys';
+    d.textContent = text;
+    $('messages-inner').appendChild(d);
+    scrollBottom();
+  }
+  function scrollBottom(){
+    var m = $('messages');
+    setTimeout(function(){ m.scrollTop = m.scrollHeight; }, 30);
+  }
+  function showTyping(){ $('typing').className = 'typing on'; }
+  function hideTyping(){ $('typing').className = 'typing'; }
+
+  /* ---------------- composer ---------------- */
+  function updateSend(){
+    var v = $('input').value.replace(/^\s+|\s+$/g, '');
+    $('btn-send').disabled = !(v.length > 0 && App.state === 'chatting');
+  }
+  $('input').oninput = function(){
+    updateSend();
+    if(App.state !== 'chatting') return;
+    var t = now();
+    if(t - App.lastTypingSent > 1600){
+      App.lastTypingSent = t;
+      Bus.send(App.roomTopic, { k:'t', i:App.myId });
+    }
+  };
+  $('input').onkeydown = function(e){
+    if((e.which || e.keyCode) === 13){ e.preventDefault(); sendMsg(); }
+  };
+  $('btn-send').onclick = function(){ sendMsg(); };
+  $('input').onfocus = function(){ scrollBottom(); };
+
+  function sendMsg(){
+    if(App.state !== 'chatting') return;
+    var el = $('input'), t = el.value.replace(/^\s+|\s+$/g, '');
+    if(!t) return;
+    Bus.send(App.roomTopic, { k:'m', i:App.myId, b:encodeBody(t, App.key) });
+    addBubble('me', t);
+    el.value = '';
+    updateSend();
+    App.lastTypingSent = 0;
+  }
+
+  /* ---------------- incoming ---------------- */
+  Bus.onPayload = function(topic, str){
+    var msg;
+    if(!str || str.charAt(0) !== '{') return;
+    try{ msg = JSON.parse(str); }catch(e){ return; }
+    if(!msg || !msg.i) return;
+    if(msg.mid){
+      if(App.seen[msg.mid]) return;
+      App.seen[msg.mid] = 1;
+      var cnt = 0, k;
+      for(k in App.seen) cnt++;
+      if(cnt > 400) App.seen = (function(){ var o = {}, c = 0; for(var kk in App.seen){ if(c++ > 200) o[kk] = 1; } return o; })();
+    }
+    if(topic === LOBBY) onLobby(msg);
+    else if(App.roomTopic && topic === App.roomTopic) onRoom(msg);
+  };
+
+  /* ---------------- keyboard / viewport ---------------- */
+  function fitHeight(){
+    var vv = window.visualViewport;
+    if(vv && vv.height) document.documentElement.style.setProperty('--apph', Math.round(vv.height) + 'px');
+  }
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize', fitHeight);
+    window.visualViewport.addEventListener('scroll', fitHeight);
+    fitHeight();
+  }
+
+  window.addEventListener('pagehide', function(){
+    if(App.state === 'chatting') Bus.send(App.roomTopic, { k:'b', i:App.myId });
+  });
+
+  /* ---------------- boot ---------------- */
+  var demo = param('demo');
+
+  if(demo === 'chat'){
+    App.state = 'ended';
+    show('chat');
+    $('peer-status').textContent = '익명';
+    addSystem('낯선 사람과 연결되었어요. 개인정보는 알려주지 마세요.');
+    addBubble('them', '안녕하세요! 진짜 낯선 사람이에요 ㅋㅋ');
+    addBubble('me', '반가워요. 심심해서 들어왔어요');
+    addBubble('them', '저도요. 오늘 하루 어땠어요?');
+    addBubble('me', '그냥 평범했어요. 지금은 좀 심심하고요');
+    addBubble('them', '그럼 저랑 얘기하죠');
+    showTyping();
+    $('input').disabled = true;
+    $('btn-send').disabled = true;
+  } else if(demo === 'wait'){
+    show('wait');
+  } else if(demo === 'home'){
+    show('home');
+  } else {
+    Bus.add(new Mq('wss://broker.emqx.io:8084/mqtt'));
+    Bus.add(new Mq('wss://broker.hivemq.com:8884/mqtt'));
+    Bus.add(new Nt());
+    Bus.subscribe(LOBBY);
+  }
+})();
+</script>
+</body>
+</html>
