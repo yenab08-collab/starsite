@@ -524,7 +524,7 @@
     App.waitStart = now();
     show('wait');
     $('wait-title').textContent = '수다 상대를 찾고 있어요';
-    $('wait-note').textContent = App.interests.length ? (App.interests.join(' · ') + ' 로 찾는 중이에요') : '잠깐만 기다려 주세요';
+    $('wait-note').textContent = App.interests.length ? (App.interests.join(' · ') + ' 태그로 찾는 중이에요') : '잠깐만 기다려 주세요';
     Bus.subscribe(LOBBY);
     Bus.send(LOBBY, { k:'p', i:App.myId, it:App.interests });
 
