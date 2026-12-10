@@ -193,6 +193,7 @@
   </div>
 
 </div>
+<div class="toast" id="toast"></div>
 
 <script>
 (function(){
@@ -459,6 +460,7 @@
   var toastTimer = null;
   function toast(text){
     var el = $('toast');
+    if(!el) return;
     el.textContent = text;
     el.className = 'toast on';
     if(toastTimer) clearTimeout(toastTimer);
