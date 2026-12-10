@@ -84,6 +84,33 @@
   .send:disabled{ opacity:.3; }
   .offline{ flex:0 0 auto; display:none; padding:7px 16px; text-align:center; font-size:11px; color:#e8c07a; background:rgba(232,192,122,.08); border-bottom:1px solid rgba(232,192,122,.15); }
   .offline.on{ display:block; }
+
+  /* ---------- light theme ---------- */
+  body.light{ background:#faf8f4; color:#17171a; }
+  body.light .brand{ color:#3c3c42; }
+  body.light .sub{ color:#6b6b73; }
+  body.light .chips-label{ color:#8c8c93; }
+  body.light .chips-label b{ color:#55555c; }
+  body.light .chip{ border-color:#e2ded6; color:#52525a; }
+  body.light .chip.sel{ background:#17171a; border-color:#17171a; color:#fbfaf7; }
+  body.light .primary{ background:#17171a; color:#fbfaf7; }
+  body.light .hint{ color:#8a8a92; }
+  body.light .foot{ color:#9a9aa1; }
+  body.light .chat-head{ border-bottom-color:#ece8e0; }
+  body.light .peer-name{ color:#1a1a1e; }
+  body.light .peer-status{ color:#8c8c93; }
+  body.light .tbtn{ color:#6f6f77; }
+  body.light .vline{ background:#e2ded6; }
+  body.light .row.them .bubble{ background:#ffffff; color:#1a1a1e; border-color:#ece8e0; }
+  body.light .row.me .bubble{ background:#17171a; color:#fbfaf7; }
+  body.light .sys{ color:#8d8d94; }
+  body.light .typing{ color:#8c8c93; }
+  body.light .endbar button{ border-color:#e2ded6; color:#1a1a1e; }
+  body.light .composer{ background:#faf8f4; border-top-color:#ece8e0; }
+  body.light .composer input{ background:#ffffff; border-color:#e2ded6; color:#17171a; }
+  body.light .composer input::placeholder{ color:#a0a0a7; }
+  body.light .send{ background:#17171a; color:#fbfaf7; }
+  body.light .offline{ color:#a5711c; background:#fdf3e0; border-bottom-color:#f2e3c6; }
 </style>
 </head>
 <body>
@@ -682,6 +709,7 @@
 
   /* ---------------- boot ---------------- */
   var demo = param('demo');
+  if(param('theme') === 'light') document.body.className = 'light';
 
   if(demo === 'chat'){
     App.state = 'ended';
