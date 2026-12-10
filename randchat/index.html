@@ -172,7 +172,7 @@
       <div class="peer">
         <span class="peer-dot"></span>
         <span class="peer-name" id="peer-name">익명 수다친구</span>
-        <span class="peer-status" id="peer-status">익명</span>
+        <span class="peer-status" id="peer-status"></span>
       </div>
       <div class="head-btns">
         <button class="tbtn" id="btn-next">다음 사람</button>
@@ -628,7 +628,7 @@
     $('input').value = '';
     $('input').disabled = false;
     $('btn-send').disabled = true;
-    $('peer-status').textContent = '익명';
+    $('peer-status').textContent = '';
     hideTyping();
     addSystem('연결됐어요 · 서로 매너 있는 대화 나눠요');
 
