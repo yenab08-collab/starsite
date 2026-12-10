@@ -63,6 +63,7 @@ button{font-family:inherit;}
   min-height:100vh; min-height:100dvh;
   display:flex; flex-direction:column;
   padding:0 22px;
+  padding-top:env(safe-area-inset-top);
   padding-bottom:calc(16px + env(safe-area-inset-bottom));
   overflow-x:hidden;
 }
@@ -409,7 +410,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 .sheet .macts .btn.ghost{flex:0 0 34%;}
 .sheet .macts .btn.primary{flex:1 1 auto; box-shadow:none; font-size:14px;}
 .toast{
-  position:fixed; left:50%; bottom:calc(28px + env(safe-area-inset-bottom)); transform:translate(-50%,10px);
+  position:fixed; left:50%; top:calc(64px + env(safe-area-inset-top)); transform:translate(-50%,-8px);
   background:rgba(24,24,27,.92); color:#fff; font-size:12.5px; letter-spacing:-0.02em;
   padding:11px 18px; border-radius:999px; opacity:0; pointer-events:none;
   transition:opacity .18s ease, transform .18s ease; z-index:80; max-width:88%; text-align:center; line-height:1.45;
