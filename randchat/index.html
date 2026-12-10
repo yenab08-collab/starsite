@@ -3,12 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0b">
-<meta name="description" content="로그인 없이 버튼 한 번으로 낯선 사람과 1:1 익명 채팅. 먀오챗.">
-<meta property="og:title" content="먀오챗 — 낯선 사람과 1:1 익명 채팅">
-<meta property="og:description" content="로그인 없이 버튼 한 번으로 낯선 사람과 1:1 익명 채팅.">
+<meta name="theme-color" content="#faf8f4">
+<meta name="description" content="로그인 없이 지금 바로, 1:1 익명 채팅. 먀오챗.">
+<meta property="og:site_name" content="먀오챗">
+<meta property="og:title" content="먀오챗 — 잠깐, 가볍게 수다 떨어요">
+<meta property="og:description" content="로그인 없이 지금 바로, 1:1 익명 채팅.">
 <meta property="og:type" content="website">
-<title>먀오챗 — 낯선 사람과 1:1 익명 채팅</title>
+<meta property="og:url" content="https://yenab08-collab.github.io/starsite/randchat/">
+<meta property="og:image" content="https://yenab08-collab.github.io/starsite/randchat/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="먀오챗 — 잠깐, 가볍게 수다 떨어요">
+<meta name="twitter:description" content="로그인 없이 지금 바로, 1:1 익명 채팅.">
+<meta name="twitter:image" content="https://yenab08-collab.github.io/starsite/randchat/og.png">
+<title>먀오챗 — 잠깐, 가볍게 수다 떨어요</title>
 <style>
   :root{ --accent:#8ee6b8; }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -37,6 +46,10 @@
   .primary{ display:block; width:100%; height:54px; border:0; border-radius:15px; background:#f4f4f5; color:#0a0a0b; font-size:15.5px; font-weight:700; font-family:inherit; margin-top:34px; cursor:pointer; }
   .primary:active{ opacity:.88; }
   .hint{ margin:12px 0 0; text-align:center; font-size:11.5px; color:#63636b; }
+  .sharebtn{ display:block; margin:16px auto 0; padding:6px 4px; border:0; background:transparent; color:#7e7e86; font-size:11.5px; font-family:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .sharebtn:active{ opacity:.6; }
+  .toast{ position:fixed; left:50%; bottom:calc(28px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#17171a; color:#fbfaf7; font-size:12.5px; padding:10px 16px; border-radius:999px; opacity:0; pointer-events:none; transition:opacity .2s; z-index:20; white-space:nowrap; }
+  .toast.on{ opacity:1; }
   .foot{ flex:0 0 auto; padding:16px 24px calc(18px + env(safe-area-inset-bottom)); text-align:center; font-size:11px; color:#54545c; line-height:1.7; }
 
   /* ---------- waiting ---------- */
@@ -88,29 +101,31 @@
   /* ---------- light theme ---------- */
   body.light{ background:#faf8f4; color:#17171a; }
   body.light .brand{ color:#3c3c42; }
-  body.light .sub{ color:#6b6b73; }
-  body.light .chips-label{ color:#8c8c93; }
+  body.light .sub{ color:#63636b; }
+  body.light .chips-label{ color:#7c7c84; }
   body.light .chips-label b{ color:#55555c; }
   body.light .chip{ border-color:#e2ded6; color:#52525a; }
   body.light .chip.sel{ background:#17171a; border-color:#17171a; color:#fbfaf7; }
   body.light .primary{ background:#17171a; color:#fbfaf7; }
-  body.light .hint{ color:#8a8a92; }
-  body.light .foot{ color:#9a9aa1; }
+  body.light .hint{ color:#7e7e86; }
+  body.light .foot{ color:#8b8b93; }
   body.light .chat-head{ border-bottom-color:#ece8e0; }
   body.light .peer-name{ color:#1a1a1e; }
-  body.light .peer-status{ color:#8c8c93; }
-  body.light .tbtn{ color:#6f6f77; }
+  body.light .peer-status{ color:#82828a; }
+  body.light .tbtn{ color:#6a6a72; }
   body.light .vline{ background:#e2ded6; }
   body.light .row.them .bubble{ background:#ffffff; color:#1a1a1e; border-color:#ece8e0; }
   body.light .row.me .bubble{ background:#17171a; color:#fbfaf7; }
-  body.light .sys{ color:#8d8d94; }
-  body.light .typing{ color:#8c8c93; }
+  body.light .sys{ color:#82828a; }
+  body.light .typing{ color:#82828a; }
   body.light .endbar button{ border-color:#e2ded6; color:#1a1a1e; }
   body.light .composer{ background:#faf8f4; border-top-color:#ece8e0; }
   body.light .composer input{ background:#ffffff; border-color:#e2ded6; color:#17171a; }
   body.light .composer input::placeholder{ color:#a0a0a7; }
   body.light .send{ background:#17171a; color:#fbfaf7; }
   body.light .offline{ color:#a5711c; background:#fdf3e0; border-bottom-color:#f2e3c6; }
+  body.light .sharebtn{ color:#77777f; }
+  body.light .toast{ background:#17171a; color:#fbfaf7; }
 </style>
 </head>
 <body>
@@ -120,31 +135,32 @@
   <div class="screen on" id="screen-home">
     <div class="home">
       <div class="brand"><span class="brand-dot"></span>먀오챗</div>
-      <h1>심심한 지금,<br>누군가와 이야기해요</h1>
-      <p class="sub">로그인 없이 버튼 한 번으로<br>낯선 사람과 1:1 익명 채팅</p>
+      <h1>잠깐, 가볍게<br>수다 떨어요</h1>
+      <p class="sub">로그인 없이 지금 바로<br>1:1 익명 채팅</p>
 
       <p class="chips-label">관심사 <b>선택</b></p>
       <div class="chips" id="chips">
-        <button class="chip" data-v="잡담">잡담</button>
+        <button class="chip" data-v="수다">수다</button>
         <button class="chip" data-v="고민">고민</button>
-        <button class="chip" data-v="게임">게임</button>
-        <button class="chip" data-v="음악">음악</button>
-        <button class="chip" data-v="애니">애니</button>
-        <button class="chip" data-v="공부">공부</button>
-        <button class="chip" data-v="운동">운동</button>
+        <button class="chip" data-v="덕질">덕질</button>
+        <button class="chip" data-v="아이돌">아이돌</button>
+        <button class="chip" data-v="애니·보카로">애니·보카로</button>
+        <button class="chip" data-v="뷰티·코디">뷰티·코디</button>
+        <button class="chip" data-v="새벽">새벽</button>
       </div>
 
       <button class="primary" id="btn-start">채팅 시작하기</button>
       <p class="hint" id="home-note">비워 두면 전체 랜덤으로 매칭돼요</p>
+      <button class="sharebtn" id="btn-share">링크 복사</button>
     </div>
-    <div class="foot">대화는 저장되지 않아요<br>상대에게 개인정보를 알려주지 마세요</div>
+    <div class="foot">대화는 저장되지 않아요<br>서로 편하게, 매너 있게</div>
   </div>
 
   <!-- WAITING -->
   <div class="screen" id="screen-wait">
     <div class="wait">
       <div class="wait-dots"><i></i><i></i><i></i></div>
-      <h2 id="wait-title">상대를 찾고 있어요</h2>
+      <h2 id="wait-title">수다 상대를 찾고 있어요</h2>
       <p class="note" id="wait-note"></p>
       <button class="cancel" id="btn-cancel">취소</button>
     </div>
@@ -155,7 +171,7 @@
     <div class="chat-head">
       <div class="peer">
         <span class="peer-dot"></span>
-        <span class="peer-name" id="peer-name">낯선 사람</span>
+        <span class="peer-name" id="peer-name">익명 수다친구</span>
         <span class="peer-status" id="peer-status">익명</span>
       </div>
       <div class="head-btns">
@@ -196,6 +212,7 @@
   var ROOM_PREFIX = 'myao1/r-';
   var WAIT_RELAX_MS = 25000;   /* 이 시간이 지나면 관심사 무시하고 매칭 */
   var PEER_TIMEOUT_MS = 22000;
+  var RECENT_BLOCK_MS = 120000;   /* 방금 헤어진 상대와 2분간 재매칭 방지 */
 
   /* ---------------- text obfuscation (중계 서버 평문 노출 완화) ---------------- */
   function xorWith(s, key){
@@ -404,6 +421,7 @@
     waitStart: 0,
     lastTypingSent: 0,
     seen: {},
+    recent: {},
     timers: {}
   };
 
@@ -436,14 +454,61 @@
   }
 
   $('btn-start').onclick = function(){ startSearch(); };
+  $('btn-share').onclick = function(){ shareApp(); };
+
+  var toastTimer = null;
+  function toast(text){
+    var el = $('toast');
+    el.textContent = text;
+    el.className = 'toast on';
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.className = 'toast'; }, 1900);
+  }
+  function pageUrl(){ return location.href.split('?')[0].split('#')[0]; }
+  function copyText(t){
+    var ok = false, ta;
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(t);
+        ok = true;
+      }
+    }catch(e){}
+    if(!ok){
+      try{
+        ta = document.createElement('textarea');
+        ta.value = t;
+        ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus(); ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      }catch(e2){}
+    }
+    toast(ok ? '링크를 복사했어요' : '주소창의 링크를 복사해 주세요');
+  }
+  function shareApp(){ copyText(pageUrl()); }
   $('btn-cancel').onclick = function(){ stopAll(); show('home'); };
   $('btn-next').onclick = function(){ leaveRoom(true); };
   $('btn-leave').onclick = function(){ leaveRoom(false); };
   $('btn-again').onclick = function(){ startSearch(); };
 
   /* ---------------- matching ---------------- */
+  function rememberPeer(id){
+    if(!id) return;
+    App.recent[id] = now();
+    var k, n = 0;
+    for(k in App.recent) n++;
+    if(n > 20){
+      for(k in App.recent){ if(now() - App.recent[k] > RECENT_BLOCK_MS) delete App.recent[k]; }
+    }
+  }
+  function isRecentPeer(id){
+    var t = App.recent[id];
+    return !!(t && (now() - t < RECENT_BLOCK_MS));
+  }
   function compatible(other){
     var a = App.interests, b = (other && other.it) || [], i;
+    if(other && other.i && isRecentPeer(other.i)) return false;   /* 방금 헤어진 상대는 건너뜀 */
     if(now() - App.waitStart > WAIT_RELAX_MS) return true;
     if(!a.length || !b.length) return true;
     for(i=0;i<a.length;i++) if(b.indexOf(a[i]) >= 0) return true;
@@ -456,8 +521,8 @@
     App.peer = null; App.room = null; App.roomTopic = '';
     App.waitStart = now();
     show('wait');
-    $('wait-title').textContent = '상대를 찾고 있어요';
-    $('wait-note').textContent = App.interests.length ? (App.interests.join(' · ') + ' 관심사로 찾는 중') : '';
+    $('wait-title').textContent = '수다 상대를 찾고 있어요';
+    $('wait-note').textContent = App.interests.length ? (App.interests.join(' · ') + ' 로 찾는 중이에요') : '잠깐만 기다려 주세요';
     Bus.subscribe(LOBBY);
     Bus.send(LOBBY, { k:'p', i:App.myId, it:App.interests });
 
@@ -468,8 +533,8 @@
     App.timers.slow = setTimeout(function(){
       if(App.state !== 'searching') return;
       $('wait-note').textContent = App.interests.length
-        ? '관심사를 비우면 더 빨리 만날 수 있어요'
-        : '잠시만 더 기다려 주세요';
+        ? '태그를 비우면 더 빨리 만날 수 있어요'
+        : '조금만 더 기다려 주세요';
     }, 12000);
   }
 
@@ -554,6 +619,7 @@
     App.roomTopic = ROOM_PREFIX + roomId;
     App.peerLast = now();
     App.lastTypingSent = 0;
+    rememberPeer(peerId);
 
     Bus.subscribe(App.roomTopic);
     show('chat');
@@ -564,7 +630,7 @@
     $('btn-send').disabled = true;
     $('peer-status').textContent = '익명';
     hideTyping();
-    addSystem('낯선 사람과 연결되었어요. 개인정보는 알려주지 마세요.');
+    addSystem('연결됐어요 · 서로 매너 있는 대화 나눠요');
 
     App.timers.hb = setInterval(function(){
       if(App.state === 'chatting') Bus.send(App.roomTopic, { k:'h', i:App.myId });
@@ -615,7 +681,7 @@
     } else if(msg.k === 'h'){
       App.peerLast = now();
     } else if(msg.k === 'b'){
-      peerGone('상대방이 나갔습니다');
+      peerGone('상대방이 나갔어요');
     }
   }
 
@@ -709,18 +775,18 @@
 
   /* ---------------- boot ---------------- */
   var demo = param('demo');
-  if(param('theme') === 'light') document.body.className = 'light';
+  if(param('theme') !== 'dark') document.body.className = 'light';   /* 기본: 라이트(크림) */
 
   if(demo === 'chat'){
     App.state = 'ended';
     show('chat');
     $('peer-status').textContent = '익명';
-    addSystem('낯선 사람과 연결되었어요. 개인정보는 알려주지 마세요.');
-    addBubble('them', '안녕하세요! 진짜 낯선 사람이에요 ㅋㅋ');
-    addBubble('me', '반가워요. 심심해서 들어왔어요');
-    addBubble('them', '저도요. 오늘 하루 어땠어요?');
-    addBubble('me', '그냥 평범했어요. 지금은 좀 심심하고요');
-    addBubble('them', '그럼 저랑 얘기하죠');
+    addSystem('연결됐어요 · 서로 매너 있는 대화 나눠요');
+    addBubble('them', '안녕하세요! 오늘 뭐 하고 지내요?');
+    addBubble('me', '그냥 집에서 뒹굴뒹굴 ㅋㅋ');
+    addBubble('them', '완전 공감이요. 저도요');
+    addBubble('me', '이 시간에 깨어 있는 사람 많더라구요');
+    addBubble('them', '새벽 감성 오네요 ㅋㅋ');
     showTyping();
     $('input').disabled = true;
     $('btn-send').disabled = true;
