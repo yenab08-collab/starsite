@@ -487,6 +487,53 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 .toast.on{opacity:1; transform:translate(-50%,0);}
 .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
 
+/* ---------- 해시태그 검색 ---------- */
+.sbox{
+  display:flex; align-items:center; gap:7px;
+  height:34px; margin-top:8px; padding:0 10px 0 12px;
+  background:#fff; border:1px solid var(--line); border-radius:999px;
+  transition:border-color .12s ease, box-shadow .12s ease;
+}
+.sbox .hash{font-size:13px; font-weight:600; color:var(--ink4); line-height:1; margin-top:-1px;}
+.sbox input{
+  flex:1 1 auto; min-width:0; border:0; outline:0; background:transparent; padding:0;
+  font-family:inherit; font-size:12px; letter-spacing:-0.02em; color:var(--ink);
+}
+.sbox input::placeholder{color:var(--ink4); font-size:11.5px; letter-spacing:-0.02em; opacity:1;}
+.sbox.focus{border-color:#cfcabf; box-shadow:0 0 0 3px rgba(24,24,27,.045);}
+.sbox .clr{
+  flex:0 0 auto; width:20px; height:20px; margin-right:-2px; padding:0;
+  border:0; border-radius:50%; background:#f1efe8; color:var(--ink3);
+  display:flex; align-items:center; justify-content:center;
+  font-family:inherit; font-size:11px; line-height:1; cursor:pointer;
+}
+.sbox .clr[hidden]{display:none;}
+.sres{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; max-height:66px; overflow-y:auto; -webkit-overflow-scrolling:touch;}
+.sres[hidden]{display:none;}
+.sres .chip{height:30px; padding:0 11px; font-size:11.5px; gap:6px;}
+.sres .chip i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--ink4); letter-spacing:0;}
+.sres .chip.on i{color:rgba(255,255,255,.6);}
+.sres .none{margin:1px 2px; font-size:11px; color:var(--ink4); letter-spacing:-0.01em;}
+
+/* 검색창이 들어와도 390×844 한 화면에 담기도록 여백만 살짝 조임 */
+.bar{height:56px; flex:0 0 56px;}
+.hero{margin-top:14px;}
+.eyebrow{margin-bottom:10px;}
+.count{margin-top:12px;}
+.filters{margin-top:12px;}
+.stage{margin-top:12px;}
+.under{margin:8px 0 12px;}
+.adminlink{margin-bottom:0; padding:4px 10px;}
+.hero,.count,.filters,.under,.adminlink{flex:0 0 auto;}
+#drawBtn{flex:0 0 56px;}
+.tagscroll{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 84%,rgba(0,0,0,.18) 100%); mask-image:linear-gradient(90deg,#000 0,#000 84%,rgba(0,0,0,.18) 100%);}
+.app{padding-bottom:calc(12px + env(safe-area-inset-bottom));}
+/* 뽑기 화면만 화면 높이에 맞춰 두고(카드가 줄어듬), 다른 화면은 지금처럼 문서가 늘어난다.
+   화면이 많이 낮으면(편한 1화면이 안 나오면) 예전처럼 스크롤되게 그냥 둔다. */
+@media (min-height:810px){
+  .app.is-draw{height:100vh; height:100dvh; min-height:0;}
+}
+
 @media (max-width:389px){
   .seg{font-size:12px;}
   .seg b, .seg span{padding:0 9px;}
@@ -514,7 +561,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 </head>
 <body>
 
-<div class="app" id="app">
+<div class="app is-draw" id="app">
   <div class="notice" id="noticeBar"><span id="noticeText"></span></div>
 
   <div class="bar">
@@ -542,6 +589,12 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
         <button type="button" class="chip on" id="chipAll">전체</button>
       </div>
       <div class="tagrow" id="tagRow"></div>
+      <div class="sbox" id="tagSearchBox">
+        <span class="hash" aria-hidden="true">#</span>
+        <input id="tagSearch" type="text" placeholder="태그 검색 (예: 프세카, 야구…)" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="태그 검색">
+        <button type="button" class="clr" id="tagSearchClear" hidden aria-label="검색어 지우기">✕</button>
+      </div>
+      <div class="sres" id="tagSearchRes" hidden></div>
       <div class="tagscroll" id="tagScroll" hidden></div>
     </div>
 
@@ -862,6 +915,9 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     loaded: false,
     loading: false,
     tag: '',
+    q: '',            // 태그 검색어 ( 메모리에서만 거른다 )
+    tc: null,         // 태그별 인원수 { 태그: 수 }
+    tcOf: null,       // 위 인원수를 센 기준 데이터
     lastDrawn: '',
     view: 'draw',
     busy: false,
@@ -1259,6 +1315,8 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   var SEG_ITEMS = [['draw','뽑기'], ['register','등록하기'], ['forest','대나무숲']];
   function show(view){
     S.view = view;
+    var app = $('app');
+    if(app) app.className = 'app' + (view === 'draw' ? ' is-draw' : '');
     for(var k in VIEWS){
       if(!VIEWS.hasOwnProperty(k)) continue;
       var el = $(VIEWS[k]);
@@ -1316,6 +1374,86 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     return list;
   }
 
+  /* ================= 해시태그 검색 =================
+   * 이미 받아 둔 색인(idx)만으로 태그별 인원수를 세고 메모리에서 부분일치로 거른다.
+   * 검색에 필요한 Firebase 읽기는 0바이트다.
+   */
+  function tagCounts(){
+    if(S.tc && S.tcOf === S.data) return S.tc;
+    var m = {}, es = entries(), i, j, e, t;
+    for(i=0;i<es.length;i++){
+      e = es[i];
+      for(j=0;j<e.t.length;j++){
+        t = e.t[j];
+        if(typeof m[t] === 'number') m[t] = m[t] + 1;
+        else m[t] = 1;
+      }
+    }
+    S.tc = m;
+    S.tcOf = S.data;
+    return m;
+  }
+
+  /* 검색어에 걸린 태그를 인원수 많은 순으로. 같으면 가나다 순. */
+  function searchTags(q){
+    var m = tagCounts(), out = [], k;
+    q = String(q || '').toLowerCase();
+    if(!q) return out;
+    for(k in m){
+      if(!Object.prototype.hasOwnProperty.call(m, k)) continue;
+      if(String(k).toLowerCase().indexOf(q) < 0) continue;
+      out.push(k);
+    }
+    out.sort(function(a,b){
+      var d = m[b] - m[a];
+      if(d) return d;
+      return a < b ? -1 : (a > b ? 1 : 0);
+    });
+    return out;
+  }
+
+  /* 검색을 지우고 돌아왔을 때, 골라 둔 태그가 태그줄에 보이게 가로 스크롤만 맞춘다 */
+  function scrollTagIntoView(tag){
+    var sc = $('tagScroll'), chips, i, r1, r2;
+    if(!sc || !tag) return;
+    chips = sc.getElementsByTagName('button');
+    for(i=0;i<chips.length;i++){
+      if(chips[i].getAttribute('data-tag') === tag){
+        r1 = chips[i].getBoundingClientRect();
+        r2 = sc.getBoundingClientRect();
+        sc.scrollLeft = sc.scrollLeft + (r1.left - r2.left) - 10;
+        return;
+      }
+    }
+  }
+
+  function renderTagSearch(){
+    var res = $('tagSearchRes'), list, m, i, btn, cnt, none;
+    res.innerHTML = '';
+    if(!S.q){ res.hidden = true; return; }
+    m = tagCounts();
+    list = searchTags(S.q);
+    if(!list.length){
+      none = document.createElement('p');
+      none.className = 'none';
+      none.textContent = '일치하는 태그가 없어요';
+      res.appendChild(none);
+    } else {
+      for(i=0;i<list.length;i++){
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip' + (S.tag === list[i] ? ' on' : '');
+        btn.setAttribute('data-tag', list[i]);
+        btn.appendChild(document.createTextNode('# ' + list[i]));
+        cnt = document.createElement('i');
+        cnt.textContent = String(m[list[i]]);
+        btn.appendChild(cnt);
+        res.appendChild(btn);
+      }
+    }
+    res.hidden = false;
+  }
+
   function pool(){
     var es = entries(), out = [], i;
     if(!S.tag) return es.slice();
@@ -1352,7 +1490,18 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     var all = $('chipAll');
     all.className = 'chip' + (S.tag === '' ? ' on' : '');
 
+    var clr = $('tagSearchClear');
+    if(clr) clr.hidden = !S.q;
+
     var sc = $('tagScroll');
+    if(S.q){
+      /* 검색 중: 커스텀 태그줄 대신 일치 태그를 보여준다 */
+      sc.hidden = true;
+      renderTagSearch();
+      return;
+    }
+    $('tagSearchRes').hidden = true;
+    $('tagSearchRes').innerHTML = '';
     sc.innerHTML = '';
     var cs = customTags();
     if(cs.length){
@@ -1952,6 +2101,26 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   on($('tagScroll'), 'click', function(ev){
     var t = ev.target;
     var tag = t && t.getAttribute ? t.getAttribute('data-tag') : null;
+    if(!tag) return;
+    S.tag = (S.tag === tag) ? '' : tag;
+    renderFilters(); renderStage();
+  });
+
+  // 해시태그 검색: 입력은 메모리에서만 거르고, 고르면 기존 태그 선택과 똑같이 동작한다
+  on($('tagSearch'), 'input', function(){
+    S.q = String(this.value || '');
+    renderFilters();
+  });
+  on($('tagSearch'), 'focus', function(){ $('tagSearchBox').className = 'sbox focus'; });
+  on($('tagSearch'), 'blur', function(){ $('tagSearchBox').className = 'sbox'; });
+  on($('tagSearchClear'), 'click', function(){
+    S.q = '';
+    $('tagSearch').value = '';
+    renderFilters();
+    scrollTagIntoView(S.tag);
+  });
+  on($('tagSearchRes'), 'click', function(ev){
+    var tag = closestAttr(ev.target, 'data-tag');
     if(!tag) return;
     S.tag = (S.tag === tag) ? '' : tag;
     renderFilters(); renderStage();
