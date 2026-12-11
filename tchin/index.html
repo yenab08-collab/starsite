@@ -1305,8 +1305,9 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
           finish(l2);
         });
       }
-      tdGet(DKEY.meta, function(e, v){ if(e) failed = true; got.meta = v; done(); });
-      tdGet(DKEY.adm, function(e, v){ if(e) failed = true; got.adm = v; done(); });
+      /* 델타 칸이 잠깐 안 될 때도 정적 명단은 보여 준다(새 글·삭제만 잠시 빠진다) */
+      tdGet(DKEY.meta, function(e, v){ got.meta = e ? null : v; done(); });
+      tdGet(DKEY.adm, function(e, v){ got.adm = e ? null : v; done(); });
     });
   }
 
