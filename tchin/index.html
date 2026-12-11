@@ -658,11 +658,13 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   /* ================= 설정 ================= */
   var STORE_BASE = 'https://textdb.online/';
   var STORE_KEY  = 'tchin_v1_4f473aea92ad6a4b4eb3';
+  var SHARD_SIZE = 220;          // 샤드 하나에 담는 인원 권장 상한
+  var MAX_SHARDS = 12;           // 샤드 최대 개수 (안전장치)
   var ADMIN_HASH = 'e7e6619413177d4e';
-  var MAX_ENTRIES = 300;
+  var MAX_ENTRIES = 2000;
   var MAX_TAGS = 3;
 
-  var TAGS = ['수다','덕질','여돌','남돌','보카로·애니','버튜버','게임','그림·연성','웹툰·소설','코디·뷰티','일상','새벽'];
+  var TAGS = ['덕질','여돌','남돌','보카로·애니','버튜버','게임','그림·연성','웹툰·소설','코디·뷰티','일상','GL/BL','레즈/게이'];
 
   var SITE_URL = 'https://yenab08-collab.github.io/starsite/tchin/';
 
@@ -721,119 +723,340 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     view: 'draw',
     busy: false,
     regTags: [],
-    admin: false
+    admin: false,
+    shardMap: null,   // { 저장키: [entry, ...] }
+    srcMap: null      // { 아이디: 그 아이디가 들어 있는 저장키 }
   };
 
   function emptyDoc(){
-    return { v:1, notice:{on:false, text:''}, bans:[], entries:[] };
+    return { v:1, notice:{on:false, text:''}, bans:[], shards:[], entries:[] };
   }
 
-  function normalize(d){
-    var out = emptyDoc();
+  function isArr(v){ return Object.prototype.toString.call(v) === '[object Array]'; }
+
+  function entryOf(e){
+    if(!e || typeof e !== 'object') return null;
+    var h = cleanHandle(e.h);
+    if(!validHandle(h)) return null;
+    var tags = [];
+    if(isArr(e.t)){
+      for(var k=0;k<e.t.length && tags.length<MAX_TAGS;k++){
+        var tg = String(e.t[k] || '').trim().slice(0,12);
+        if(tg && tags.indexOf(tg) < 0) tags.push(tg);
+      }
+    }
+    return {
+      h: h,
+      t: tags,
+      i: String(e.i || '').slice(0,120),
+      p: String(e.p || ''),
+      a: Number(e.a) || 0
+    };
+  }
+
+  function entryList(arr){
+    var out = [], i, e;
+    if(!isArr(arr)) return out;
+    for(i=0;i<arr.length;i++){
+      e = entryOf(arr[i]);
+      if(e) out.push(e);
+    }
+    return out;
+  }
+
+  function normalizeMain(d){
+    var out = emptyDoc(), i, k;
     if(!d || typeof d !== 'object') return out;
     if(d.notice && typeof d.notice === 'object'){
       out.notice.on = !!d.notice.on;
       out.notice.text = String(d.notice.text || '').slice(0, 60);
     }
-    if(Object.prototype.toString.call(d.bans) === '[object Array]'){
-      for(var i=0;i<d.bans.length;i++){
-        if(typeof d.bans[i] === 'string' && d.bans[i]) out.bans.push(String(d.bans[i]).toLowerCase());
-      }
-    }
-    if(Object.prototype.toString.call(d.entries) === '[object Array]'){
-      for(var j=0;j<d.entries.length;j++){
-        var e = d.entries[j];
-        if(!e || typeof e !== 'object') continue;
-        var h = cleanHandle(e.h);
-        if(!validHandle(h)) continue;
-        var tags = [];
-        if(Object.prototype.toString.call(e.t) === '[object Array]'){
-          for(var k=0;k<e.t.length && tags.length<MAX_TAGS;k++){
-            var tg = String(e.t[k] || '').trim().slice(0,12);
-            if(tg && tags.indexOf(tg) < 0) tags.push(tg);
-          }
+    if(isArr(d.bans)){
+      for(i=0;i<d.bans.length;i++){
+        if(typeof d.bans[i] === 'string' && d.bans[i]){
+          k = String(d.bans[i]).toLowerCase();
+          if(out.bans.indexOf(k) < 0) out.bans.push(k);
         }
-        out.entries.push({
-          h: h,
-          t: tags,
-          i: String(e.i || '').slice(0,120),
-          p: String(e.p || ''),
-          a: Number(e.a) || 0
-        });
       }
     }
+    if(isArr(d.shards)){
+      for(i=0;i<d.shards.length;i++){
+        k = cleanShardKey(d.shards[i]);
+        if(k && out.shards.indexOf(k) < 0) out.shards.push(k);
+      }
+    }
+    out.entries = entryList(d.entries);
     return out;
   }
 
-  /* ================= 저장소 통신 ================= */
-  var net = {
-    get: function(cb){
-      var x = new XMLHttpRequest();
-      var url = STORE_BASE + STORE_KEY + '?t=' + (new Date()).getTime();
-      x.open('GET', url, true);
-      x.timeout = 12000;
-      x.onreadystatechange = function(){
-        if(x.readyState !== 4) return;
-        if(x.status !== 200){ cb('net'); return; }
-        var txt = x.responseText || '';
-        if(!txt){ cb(null, emptyDoc()); return; }
-        var d;
-        try { d = JSON.parse(txt); } catch(e){ cb(null, emptyDoc()); return; }
-        cb(null, normalize(d));
-      };
-      x.onerror = function(){ cb('net'); };
-      x.ontimeout = function(){ cb('net'); };
-      try { x.send(); } catch(e){ cb('net'); }
-    },
-    put: function(doc, cb){
-      var x = new XMLHttpRequest();
-      x.open('POST', STORE_BASE + 'update', true);
-      x.timeout = 20000;
-      x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-      x.onreadystatechange = function(){
-        if(x.readyState !== 4) return;
-        if(x.status !== 200){ cb('net'); return; }
-        var ok = false;
-        try { ok = (JSON.parse(x.responseText || '{}').status === 1); } catch(e){ ok = false; }
-        cb(ok ? null : 'write');
-      };
-      x.onerror = function(){ cb('net'); };
-      x.ontimeout = function(){ cb('net'); };
-      var body = 'key=' + enc(STORE_KEY) + '&value=' + enc(JSON.stringify(doc));
-      try { x.send(body); } catch(e){ cb('net'); }
+  /* ================= 저장소 통신 =================
+   * textdb.online 은 키 하나에 담는 양에 한계가 있고 수시로 지워질 수 있어,
+   * 메인 키에는 공지·차단·샤드 목록과 0번 샤드(기존 등록분)를 두고
+   * 새 등록은 _s1, _s2 … 샤드로 나눠 담는다.
+   */
+  function cleanShardKey(k){
+    k = String(k || '');
+    if(!/^[0-9A-Za-z_-]{6,60}$/.test(k)) return '';
+    if(k.indexOf(STORE_KEY) !== 0) return '';
+    if(k === STORE_KEY) return '';
+    return k;
+  }
+
+  function shardIndex(k){
+    var m = /_s(\d+)$/.exec(String(k || ''));
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function nextShardKey(shards){
+    var max = 0, i, ix;
+    for(i=0;i<shards.length;i++){ ix = shardIndex(shards[i]); if(ix > max) max = ix; }
+    return STORE_KEY + '_s' + (max + 1);
+  }
+
+  function storeGet(key, cb){
+    var x = new XMLHttpRequest();
+    var url = STORE_BASE + key + '?t=' + (new Date()).getTime();
+    x.open('GET', url, true);
+    x.timeout = 12000;
+    x.onreadystatechange = function(){
+      if(x.readyState !== 4) return;
+      if(x.status !== 200){ cb('net'); return; }
+      var txt = x.responseText || '';
+      if(!txt){ cb(null, null); return; }
+      var d;
+      try { d = JSON.parse(txt); } catch(e){ cb(null, null); return; }
+      if(!d || typeof d !== 'object'){ cb(null, null); return; }
+      cb(null, d);
+    };
+    x.onerror = function(){ cb('net'); };
+    x.ontimeout = function(){ cb('net'); };
+    try { x.send(); } catch(e){ cb('net'); }
+  }
+
+  function storePut(key, doc, cb){
+    var x = new XMLHttpRequest();
+    x.open('POST', STORE_BASE + 'update', true);
+    x.timeout = 20000;
+    x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    x.onreadystatechange = function(){
+      if(x.readyState !== 4) return;
+      if(x.status !== 200){ cb('net'); return; }
+      var ok = false;
+      try { ok = (JSON.parse(x.responseText || '{}').status === 1); } catch(e){ ok = false; }
+      cb(ok ? null : 'write');
+    };
+    x.onerror = function(){ cb('net'); };
+    x.ontimeout = function(){ cb('net'); };
+    var body = 'key=' + enc(key) + '&value=' + enc(JSON.stringify(doc));
+    try { x.send(body); } catch(e){ cb('net'); }
+  }
+
+  /* ================= 읽기 (샤드 합치기) ================= */
+  function buildDoc(main){
+    var keys = [STORE_KEY].concat(main.shards);
+    var out = [], idx = {}, src = {}, i, j, list, e, pos, prev, key;
+    for(i=0;i<keys.length;i++){
+      key = keys[i];
+      list = S.shardMap ? S.shardMap[key] : null;
+      if(!list) continue;
+      for(j=0;j<list.length;j++){
+        e = list[j];
+        pos = idx[e.h];
+        if(pos === undefined){
+          idx[e.h] = out.length;
+          out.push(e);
+          src[e.h] = key;
+        } else {
+          prev = out[pos];
+          if((e.a || 0) >= (prev.a || 0)){ out[pos] = e; src[e.h] = key; }
+        }
+      }
     }
-  };
+    main.entries = out;
+    main.src = src;
+    return main;
+  }
+
+  function loadAll(cb){
+    storeGet(STORE_KEY, function(err, raw){
+      if(err){ cb(err); return; }
+      var main = normalizeMain(raw);
+      S.shardMap = {};
+      S.shardMap[STORE_KEY] = main.entries;
+      var keys = main.shards.slice();
+      var pending = keys.length, missed = 0;
+      if(!pending){ cb(null, buildDoc(main), false); return; }
+      function done(){
+        pending--;
+        if(pending === 0) cb(null, buildDoc(main), missed > 0);
+      }
+      function readOne(k, retry){
+        storeGet(k, function(e2, raw2){
+          if(e2){
+            if(!retry){ readOne(k, true); return; }
+            missed++;
+            S.shardMap[k] = null;
+            done();
+            return;
+          }
+          S.shardMap[k] = raw2 ? entryList(raw2.entries) : [];
+          done();
+        });
+      }
+      for(var i=0;i<keys.length;i++) readOne(keys[i], false);
+    });
+  }
 
   /*
    * 읽고 → 고치고 → 쓰고 → 다시 읽어 확인.
    * 다른 사람이 동시에 등록해도 서로 덮어쓰지 않도록 2번까지 재시도한다.
+   * 확인할 때는 내가 읽었던 다른 사람들 글이 그대로 남았는지도 본다.
    */
-  function commit(apply, cb, tries){
+  function commitShard(key, apply, cb, tries){
     tries = tries || 0;
-    net.get(function(err, doc){
+    storeGet(key, function(err, raw){
       if(err){ cb(err); return; }
+      var before = raw ? entryList(raw.entries) : [];
+      var keep = {}, i;
+      for(i=0;i<before.length;i++){ keep[before[i].h] = 1; }
       var res = null;
-      try { res = apply(doc); } catch(e){ cb('apply'); return; }
+      try { res = apply(before); } catch(e){ cb('apply'); return; }
       if(!res || !res.sig){
-        S.data = doc; S.loaded = true;
-        cb(null, doc, res);
+        S.shardMap = S.shardMap || {};
+        S.shardMap[key] = before;
+        cb(null, before, res);
         return;
       }
-      net.put(doc, function(err2){
+      storePut(key, { v:1, entries: before }, function(err2){
         if(err2){ cb(err2); return; }
-        net.get(function(err3, doc2){
-          if(err3){ S.data = doc; S.loaded = true; cb(null, doc, res); return; }
-          var ok = true;
-          if(res.check){ try { ok = !!res.check(doc2); } catch(e){ ok = true; } }
+        storeGet(key, function(err3, raw2){
+          var after = err3 ? null : (raw2 ? entryList(raw2.entries) : []);
+          var ok = true, j, h;
+          if(after){
+            var mine = {};
+            for(j=0;j<after.length;j++){ mine[after[j].h] = 1; }
+            for(h in keep){
+              if(!keep.hasOwnProperty(h)) continue;
+              if(res.drop && h === res.drop) continue;
+              if(!mine[h]) ok = false;
+            }
+            if(ok && res.check){ try { ok = !!res.check(after); } catch(e){ ok = true; } }
+          }
           if(!ok && tries < 2){
-            setTimeout(function(){ commit(apply, cb, tries + 1); }, 800);
+            setTimeout(function(){ commitShard(key, apply, cb, tries + 1); }, 800);
             return;
           }
-          S.data = doc2;
-          S.loaded = true;
+          S.shardMap = S.shardMap || {};
+          S.shardMap[key] = after || before;
+          cb(null, after || before, res);
+        });
+      });
+    });
+  }
+
+  /* 메인 키(공지·차단·샤드 목록 + 0번 샤드) 고치기 */
+  function commitMain(apply, cb, tries){
+    tries = tries || 0;
+    storeGet(STORE_KEY, function(err, raw){
+      if(err){ cb(err); return; }
+      var doc = normalizeMain(raw);
+      var keep = {}, i;
+      for(i=0;i<doc.entries.length;i++){ keep[doc.entries[i].h] = 1; }
+      var res = null;
+      try { res = apply(doc); } catch(e){ cb('apply'); return; }
+      if(!res || !res.sig){ cb(null, doc, res); return; }
+      var payload = { v:1, notice:doc.notice, bans:doc.bans, shards:doc.shards, entries:doc.entries };
+      storePut(STORE_KEY, payload, function(err2){
+        if(err2){ cb(err2); return; }
+        storeGet(STORE_KEY, function(err3, raw2){
+          if(err3){ cb(null, doc, res); return; }
+          var doc2 = normalizeMain(raw2);
+          var ok = true, j, h, mine = {};
+          for(j=0;j<doc2.entries.length;j++){ mine[doc2.entries[j].h] = 1; }
+          for(h in keep){
+            if(!keep.hasOwnProperty(h)) continue;
+            if(!mine[h]) ok = false;
+          }
+          if(ok && res.check){ try { ok = !!res.check(doc2); } catch(e){ ok = true; } }
+          if(!ok && tries < 2){
+            setTimeout(function(){ commitMain(apply, cb, tries + 1); }, 800);
+            return;
+          }
+          S.shardMap = S.shardMap || {};
+          S.shardMap[STORE_KEY] = doc2.entries;
           cb(null, doc2, res);
         });
       });
+    });
+  }
+
+  /* 아이디가 들어 있는 곳(샤드 키 + 글)을 모두 찾는다 */
+  function findEntries(h, cb){
+    storeGet(STORE_KEY, function(err, raw){
+      if(err){ cb(err); return; }
+      var main = normalizeMain(raw);
+      var keys = [STORE_KEY].concat(main.shards);
+      var found = [], pending = keys.length;
+      if(!pending){ cb(null, found, main); return; }
+      function done(){ pending--; if(pending === 0) cb(null, found, main); }
+      function readOne(key, retry){
+        storeGet(key, function(e2, raw2){
+          if(e2){
+            if(!retry){ readOne(key, true); return; }
+            done();
+            return;
+          }
+          var list = raw2 ? entryList(raw2.entries) : [];
+          S.shardMap = S.shardMap || {};
+          S.shardMap[key] = list;
+          for(var j=0;j<list.length;j++){
+            if(list[j].h === h) found.push({ key:key, entry:list[j] });
+          }
+          done();
+        });
+      }
+      for(var i=0;i<keys.length;i++) readOne(keys[i], false);
+    });
+  }
+
+  /* 고른 샤드들에서 아이디 글을 지운다 */
+  function removeFromShards(keys, h, cb){
+    var i = 0, removed = false;
+    function step(){
+      if(i >= keys.length){ cb(null, removed); return; }
+      var key = keys[i];
+      i++;
+      commitShard(key, function(list){
+        var out = [], gone = false, j;
+        for(j=0;j<list.length;j++){
+          if(list[j].h === h){ gone = true; }
+          else { out.push(list[j]); }
+        }
+        if(!gone) return { sig:null };
+        removed = true;
+        list.length = 0;
+        for(j=0;j<out.length;j++) list.push(out[j]);
+        return {
+          sig: 'del:' + key + ':' + h,
+          drop: h,
+          check: function(l2){
+            for(var k=0;k<l2.length;k++){ if(l2[k].h === h) return false; }
+            return true;
+          }
+        };
+      }, function(err){
+        if(err){ cb(err); return; }
+        step();
+      });
+    }
+    if(!keys.length){ cb(null, false); return; }
+    step();
+  }
+
+  function syncAll(){
+    loadAll(function(err, doc){
+      if(!err && doc){ S.data = doc; S.srcMap = doc.src; S.loaded = true; }
+      renderAll();
     });
   }
 
@@ -1124,48 +1347,116 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     if(pw.length !== 4){ showErr('pwErr','숫자 4자리 비밀번호를 넣어 주세요.'); $('pw').focus(); return; }
 
     var tags = S.regTags.slice(0, MAX_TAGS);
+    var entry = { h:h, t:tags, i:intro, p:fp(pw), a:(new Date()).getTime() };
     S.busy = true;
     $('submitBtn').disabled = true;
     $('submitBtn').textContent = '올리는 중…';
 
-    commit(function(doc){
-      if(doc.bans.indexOf(h) >= 0){
-        return { fail: 'banned', sig: null };
-      }
-      var isNew = true;
-      for(var i=0;i<doc.entries.length;i++){
-        if(doc.entries[i].h === h){ isNew = false; break; }
-      }
-      if(isNew && doc.entries.length >= MAX_ENTRIES) return { fail: 'full', sig: null };
-      var entry = { h:h, t:tags, i:intro, p:fp(pw), a:(new Date()).getTime() };
-      var out = [], found = false;
-      for(var j=0;j<doc.entries.length;j++){
-        if(doc.entries[j].h === h){ out.push(entry); found = true; }
-        else out.push(doc.entries[j]);
-      }
-      if(!found) out.unshift(entry);
-      doc.entries = out;
-      return {
-        sig: 'add:' + h,
-        check: function(d2){
-          for(var k=0;k<d2.entries.length;k++){
-            if(d2.entries[k].h === h) return true;
-          }
-          return false;
+    saveEntry(entry, 0);
+  }
+
+  function editInList(list, entry){
+    var out = [], found = false, i;
+    for(i=0;i<list.length;i++){
+      if(list[i].h === entry.h){ out.push(entry); found = true; }
+      else out.push(list[i]);
+    }
+    if(!found) out.unshift(entry);
+    list.length = 0;
+    for(i=0;i<out.length;i++) list.push(out[i]);
+  }
+
+  function hasHandle(list, h){
+    for(var i=0;i<list.length;i++){ if(list[i].h === h) return true; }
+    return false;
+  }
+
+  /*
+   * 이미 올린 아이디면 그 글이 들어 있는 샤드만 고치고,
+   * 새 아이디면 마지막 샤드에 빈자리가 있는지 보고 없으면 새 샤드를 연다.
+   */
+  function saveEntry(entry, tries){
+    var h = entry.h;
+    var known = (S.srcMap && S.srcMap[h]) ? S.srcMap[h] : '';
+    if(known){
+      commitShard(known, function(list){
+        editInList(list, entry);
+        return {
+          sig: 'edit:' + known + ':' + h,
+          check: function(l2){ return hasHandle(l2, h); }
+        };
+      }, function(err, list, res){ afterSave(err, res, h); }, tries);
+      return;
+    }
+    storeGet(STORE_KEY, function(err, raw){
+      if(err){ afterSave('net', null, h); return; }
+      var main = normalizeMain(raw);
+      if(main.bans.indexOf(h) >= 0){ afterSave(null, { fail:'banned' }, h); return; }
+      var loaded = (S.data && S.data.entries) ? S.data.entries.length : 0;
+      if(loaded >= MAX_ENTRIES){ afterSave(null, { fail:'full' }, h); return; }
+      var last = main.shards.length ? main.shards[main.shards.length - 1] : '';
+      if(!last){ startNewShard(main, entry, tries); return; }
+      storeGet(last, function(err2, raw2){
+        if(err2){ afterSave('net', null, h); return; }
+        var list = raw2 ? entryList(raw2.entries) : [];
+        if(list.length >= SHARD_SIZE && !hasHandle(list, h)){
+          startNewShard(main, entry, tries);
+          return;
         }
+        appendToShard(last, entry, tries);
+      });
+    });
+  }
+
+  function appendToShard(key, entry, tries){
+    commitShard(key, function(list){
+      editInList(list, entry);
+      return {
+        sig: 'add:' + key + ':' + entry.h,
+        check: function(l2){ return hasHandle(l2, entry.h); }
       };
-    }, function(err, doc, meta){
+    }, function(err, list, res){ afterSave(err, res, entry.h); }, tries);
+  }
+
+  function startNewShard(main, entry, tries){
+    if(main.shards.length >= MAX_SHARDS){ afterSave(null, { fail:'full' }, entry.h); return; }
+    var key = nextShardKey(main.shards);
+    commitMain(function(doc){
+      if(doc.shards.indexOf(key) < 0) doc.shards.push(key);
+      return {
+        sig: 'shard:' + key,
+        check: function(d2){ return d2.shards.indexOf(key) >= 0; }
+      };
+    }, function(err, doc){
+      if(err){ afterSave(err, null, entry.h); return; }
+      if(!doc || doc.shards.indexOf(key) < 0){ afterSave('apply', null, entry.h); return; }
+      appendToShard(key, entry, tries);
+    });
+  }
+
+  function afterSave(err, res, h){
+    $('submitBtn').disabled = false;
+    $('submitBtn').textContent = '등록하기';
+    if(err){ S.busy = false; toast('저장이 안 됐어요. 잠시 후 다시 해주세요'); return; }
+    if(res && res.fail === 'banned'){
       S.busy = false;
-      $('submitBtn').disabled = false;
-      $('submitBtn').textContent = '등록하기';
-      if(err){ toast('저장이 안 됐어요. 잠시 후 다시 해주세요'); return; }
-      if(meta && meta.fail === 'banned'){ showErr('handleErr','이 아이디는 등록이 제한됐어요.'); toast('이 아이디는 등록이 제한됐어요'); return; }
-      if(meta && meta.fail === 'full'){ toast('지금 등록이 너무 많아요. 잠시 후 다시 해주세요'); return; }
+      showErr('handleErr','이 아이디는 등록이 제한됐어요.');
+      toast('이 아이디는 등록이 제한됐어요');
+      return;
+    }
+    if(res && res.fail === 'full'){
+      S.busy = false;
+      toast('지금 등록이 너무 많아요. 잠시 후 다시 해주세요');
+      return;
+    }
+    loadAll(function(e2, doc){
+      S.busy = false;
+      if(!e2 && doc){ S.data = doc; S.srcMap = doc.src; S.loaded = true; renderAll(); }
       var mine = null;
       var es = entries();
       for(var i=0;i<es.length;i++){ if(es[i].h === h) mine = es[i]; }
       if(!mine){
-        if(S.data && S.data.bans.indexOf(h) >= 0) toast('이 아이디는 등록이 제한됐어요');
+        if(S.data && S.data.bans && S.data.bans.indexOf(h) >= 0) toast('이 아이디는 등록이 제한됐어요');
         else toast('저장이 안 됐어요. 잠시 후 다시 해주세요');
         return;
       }
@@ -1196,27 +1487,26 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     if(pw.length !== 4){ $('delErr').textContent = '숫자 4자리 비밀번호를 넣어 주세요.'; $('delErr').hidden = false; return; }
     var btn = $('delSubmit');
     btn.disabled = true; btn.textContent = '삭제 중…';
-    var failed = false;
-    commit(function(doc){
-      var idx = -1;
-      for(var i=0;i<doc.entries.length;i++){ if(doc.entries[i].h === h){ idx = i; break; } }
-      if(idx < 0){ failed = true; return { sig:null }; }
-      if(doc.entries[idx].p !== fp(pw)){ failed = true; return { sig:null }; }
-      doc.entries.splice(idx, 1);
-      return {
-        sig: 'del:' + h,
-        check: function(d2){
-          for(var j=0;j<d2.entries.length;j++){ if(d2.entries[j].h === h) return false; }
-          return true;
-        }
-      };
-    }, function(err){
-      btn.disabled = false; btn.textContent = '삭제하기';
-      if(err){ toast('삭제가 안 됐어요. 잠시 후 다시 해주세요'); return; }
-      if(failed){ $('delErr').textContent = '아이디나 비밀번호가 맞지 않아요.'; $('delErr').hidden = false; return; }
-      $('delOverlay').className = 'overlay';
-      renderAll();
-      toast('삭제했어요');
+    function restore(){ btn.disabled = false; btn.textContent = '삭제하기'; }
+    findEntries(h, function(err, found){
+      if(err){ restore(); toast('삭제가 안 됐어요. 잠시 후 다시 해주세요'); return; }
+      var mine = null, i;
+      for(i=0;i<found.length;i++){ if(found[i].entry.p === fp(pw)) mine = found[i]; }
+      if(!found.length || !mine){
+        restore();
+        $('delErr').textContent = '아이디나 비밀번호가 맞지 않아요.';
+        $('delErr').hidden = false;
+        return;
+      }
+      var keys = [];
+      for(i=0;i<found.length;i++){ if(keys.indexOf(found[i].key) < 0) keys.push(found[i].key); }
+      removeFromShards(keys, h, function(err2){
+        restore();
+        if(err2){ toast('삭제가 안 됐어요. 잠시 후 다시 해주세요'); return; }
+        $('delOverlay').className = 'overlay';
+        syncAll();
+        toast('삭제했어요');
+      });
     });
   }
 
@@ -1328,35 +1618,22 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   }
 
   function adminDelete(h){
-    commit(function(doc){
-      var out = [], removed = false, i;
-      for(i=0;i<doc.entries.length;i++){
-        if(doc.entries[i].h === h){ removed = true; }
-        else { out.push(doc.entries[i]); }
-      }
-      if(!removed) return { sig:null };
-      doc.entries = out;
-      return {
-        sig: 'admdel:' + h,
-        check: function(d2){
-          for(var j=0;j<d2.entries.length;j++){ if(d2.entries[j].h === h) return false; }
-          return true;
-        }
-      };
-    }, function(err){
+    findEntries(h, function(err, found){
       if(err){ toast('삭제가 안 됐어요'); return; }
-      renderAll();
-      toast('@' + h + ' 글을 삭제했어요');
+      var keys = [], i;
+      for(i=0;i<found.length;i++){ if(keys.indexOf(found[i].key) < 0) keys.push(found[i].key); }
+      removeFromShards(keys, h, function(err2){
+        if(err2){ toast('삭제가 안 됐어요'); return; }
+        syncAll();
+        toast('@' + h + ' 글을 삭제했어요');
+      });
     });
   }
 
   function adminBan(h){
     h = cleanHandle(h);
     if(!h) return;
-    commit(function(doc){
-      var out = [], i;
-      for(i=0;i<doc.entries.length;i++){ if(doc.entries[i].h !== h) out.push(doc.entries[i]); }
-      doc.entries = out;
+    commitMain(function(doc){
       if(doc.bans.indexOf(h) < 0) doc.bans.push(h);
       return {
         sig: 'ban:' + h,
@@ -1364,13 +1641,21 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       };
     }, function(err){
       if(err){ toast('차단이 안 됐어요'); return; }
-      renderAll();
-      toast('@' + h + ' 차단했어요');
+      findEntries(h, function(err2, found){
+        var keys = [], i;
+        if(!err2){
+          for(i=0;i<found.length;i++){ if(keys.indexOf(found[i].key) < 0) keys.push(found[i].key); }
+        }
+        removeFromShards(keys, h, function(){
+          syncAll();
+          toast('@' + h + ' 차단했어요');
+        });
+      });
     });
   }
 
   function adminUnban(h){
-    commit(function(doc){
+    commitMain(function(doc){
       var out = [], i;
       for(i=0;i<doc.bans.length;i++){ if(doc.bans[i] !== h) out.push(doc.bans[i]); }
       doc.bans = out;
@@ -1380,7 +1665,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       };
     }, function(err){
       if(err){ toast('해제가 안 됐어요'); return; }
-      renderAll();
+      syncAll();
       toast('@' + h + ' 차단을 풀었어요');
     });
   }
@@ -1389,7 +1674,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     var on = $('noticeToggle').checked;
     var text = String($('noticeInput').value || '').trim().slice(0, 60);
     if(on && !text){ toast('공지 문구를 먼저 적어 주세요'); return; }
-    commit(function(doc){
+    commitMain(function(doc){
       doc.notice = { on: on, text: text };
       return {
         sig: 'notice:' + (on ? 1 : 0) + text,
@@ -1397,7 +1682,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       };
     }, function(err){
       if(err){ toast('저장이 안 됐어요'); return; }
-      renderAll();
+      syncAll();
       toast(on && text ? '공지를 켰어요' : '공지를 껐어요');
     });
   }
@@ -1407,7 +1692,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     if(S.loading) return;
     S.loading = true;
     renderStage();
-    net.get(function(err, doc){
+    loadAll(function(err, doc){
       S.loading = false;
       if(err){
         S.loaded = true;
@@ -1417,6 +1702,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
         return;
       }
       S.data = doc;
+      S.srcMap = doc.src;
       S.loaded = true;
       renderAll();
     });
