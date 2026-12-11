@@ -1159,9 +1159,11 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   }
 
   /* 명단이 바뀌었다는 도장을 찍는다 (바뀐 뒤에 부른다) */
-  function stampNow(){
+  function stampNow(cb){
     var n = (new Date()).getTime();
-    fbPut('stamp.json', n, function(){});
+    fbPut('stamp.json', n, function(){
+      if(cb) cb(n);
+    });
   }
 
   /* 공지·차단 고치기: 읽고 -> 고치고 -> 쓰고 -> 다시 읽어 확인 */
@@ -1227,8 +1229,8 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       delIdx(h, 0, function(){
         fbGet('entries/' + h + '.json', function(err2, raw){
           if(err2){ cb(err2); return; }
-          if(!raw) stampNow();
-          cb(null, !raw);
+          if(!raw){ stampNow(function(){ cb(null, true); }); return; }
+          cb(null, false);
         });
       });
     });
@@ -1613,15 +1615,14 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
           if(!entryOf(got)){ afterSave('net', null, h); return; }
           /* 목록용 색인도 같이 맞춘다 (실패해도 글은 저장된 상태라 다시 시도하고 넘어간다) */
           putIdx(h, entry.t, function(){
-            stampNow();
-            afterSave(null, null, h);
+            stampNow(function(){ afterSave(null, null, h, entry); });
           });
         });
       });
     });
   }
 
-  function afterSave(err, res, h){
+  function afterSave(err, res, h, entry){
     $('submitBtn').disabled = false;
     $('submitBtn').textContent = '등록하기';
     if(err){ S.busy = false; toast('저장이 안 됐어요. 잠시 후 다시 해주세요'); return; }
@@ -1642,6 +1643,11 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       var mine = null;
       var es = entries();
       for(var i=0;i<es.length;i++){ if(es[i].h === h) mine = es[i]; }
+      if(!mine && entry && S.data && isArr(S.data.entries)){
+        /* 저장·확인까지 끝난 내 글: 목록 반영이 한 박자 늦어도 내 화면은 맞춘다 */
+        S.data.entries.push(entry);
+        mine = entry;
+      }
       if(!mine){
         if(S.data && S.data.bans && S.data.bans.indexOf(h) >= 0) toast('이 아이디는 등록이 제한됐어요');
         else toast('저장이 안 됐어요. 잠시 후 다시 해주세요');
