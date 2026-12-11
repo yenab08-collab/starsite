@@ -854,8 +854,21 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   'use strict';
 
   /* ================= 설정 ================= */
-  var FB_BASE    = 'https://myao-76cc8-default-rtdb.firebaseio.com/tchin/';
-  var STORE_KEY  = 'tchin_v1_4f473aea92ad6a4b4eb3';   // 옛 저장소 이름(기록 호환용, 읽지 않음)
+  var STATIC_BASE = '';                  // 정적 파일 위치(검증용 사본에서만 '../tchin/')
+  var META_URL   = 'static_meta.json';   // 이번 세대 정적 파일 목록(작은 파일, 캐시 회피)
+  var TD_BASE    = 'https://textdb.online/';
+  var NBUCK      = 16;   // 정적 명단을 나눈 조각 수 (뽑을 때 한 조각만 받는다)
+  var NENT       = 8;    // 새로 등록된 글을 나눈 델타 칸 수
+  var DEF_D = {          // 델타 칸 이름(static_meta.json 의 d 값이 있으면 그것을 쓴다)
+    meta:'tchin_d2_meta_4f473aea92ad6a4b4eb3',
+    e:['tchin_d2_e0_4f473aea92ad6a4b4eb3','tchin_d2_e1_4f473aea92ad6a4b4eb3','tchin_d2_e2_4f473aea92ad6a4b4eb3','tchin_d2_e3_4f473aea92ad6a4b4eb3','tchin_d2_e4_4f473aea92ad6a4b4eb3','tchin_d2_e5_4f473aea92ad6a4b4eb3','tchin_d2_e6_4f473aea92ad6a4b4eb3','tchin_d2_e7_4f473aea92ad6a4b4eb3'],
+    f0:'tchin_d2_f0_4f473aea92ad6a4b4eb3',
+    f1:'tchin_d2_f1_4f473aea92ad6a4b4eb3',
+    f2:'tchin_d2_f2_4f473aea92ad6a4b4eb3',
+    adm:'tchin_d2_adm_4f473aea92ad6a4b4eb3'
+  };
+  var MAN = null;        // static_meta.json 내용
+  var DKEY = DEF_D;      // 지금 쓰는 델타 칸 이름
   var ADMIN_HASH = 'e7e6619413177d4e';
   var MAX_TAGS = 3;
   var MAX_TAGS = 3;
@@ -965,33 +978,14 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     return out;
   }
 
-  /* ================= 저장소 (Firebase Realtime Database REST) =================
-   * 라이브러리 없이 XMLHttpRequest 만 쓴다(구버전 iOS Safari 호환).
-   * 글 한 건을 노드 하나(/entries/{아이디})에 따로 담아, 여러 명이 동시에
-   * 등록해도 서로 덮어쓰지 않는다.
+  /* ================= 저장소 (정적 파일 + textdb 델타) =================
+   * 2026-12-11 긴급 전환: Firebase 무료 전송량(월 10GB)이 한도에 닿아
+   * 읽기를 전부 GitHub Pages 정적 파일로 옮겼다. Firebase 는 더 읽지도 쓰지도 않는다.
+   *   - 기존 명단·소개·대나무숲: static_*.json (GitHub CDN, 전송량 0)
+   *   - 새 글·댓글·하트·관리자 조정만: textdb.online 의 빈 델타 칸
+   * 페이지를 열면 static_meta.json(1KB 남짓)으로 이번 세대 파일 이름을 받고,
+   * 색인과 델타만 받아 메모리에서 합친다. 라이브러리 없이 XMLHttpRequest 만 쓴다.
    */
-  function fbReq(method, path, body, cb){
-    var x = new XMLHttpRequest();
-    x.open(method, FB_BASE + path, true);
-    x.timeout = 15000;
-    if(body !== null) x.setRequestHeader('Content-Type', 'application/json');
-    x.onreadystatechange = function(){
-      if(x.readyState !== 4) return;
-      if(x.status < 200 || x.status >= 300){ cb('net'); return; }
-      var txt = x.responseText || '';
-      if(!txt){ cb(null, null); return; }
-      var d;
-      try { d = JSON.parse(txt); } catch(e){ cb(null, null); return; }
-      cb(null, d);
-    };
-    x.onerror = function(){ cb('net'); };
-    x.ontimeout = function(){ cb('net'); };
-    try { x.send(body === null ? null : JSON.stringify(body)); } catch(e){ cb('net'); }
-  }
-  function fbGet(path, cb){ fbReq('GET', path, null, cb); }
-  function fbPut(path, val, cb){ fbReq('PUT', path, val, cb); }
-  function fbDel(path, cb){ fbReq('DELETE', path, null, cb); }
-
   function objKeys(o){
     var out = [], k;
     if(!o || typeof o !== 'object') return out;
@@ -999,63 +993,90 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     return out;
   }
 
-  /* Firebase 는 목록을 {키: 값} 으로 돌려준다. 예전 배열 형식도 받아 준다. */
-  function readEntries(raw){
-    var out = [], ks, i, e;
-    if(isArr(raw)) return entryList(raw);
-    ks = objKeys(raw);
-    for(i=0;i<ks.length;i++){
-      e = entryOf(raw[ks[i]]);
-      if(e) out.push(e);
-    }
-    out.sort(function(a,b){ return (a.a||0) - (b.a||0); });
-    return out;
+  function httpGet(url, cb){
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true);
+    x.timeout = 15000;
+    x.onreadystatechange = function(){
+      if(x.readyState !== 4) return;
+      if(x.status < 200 || x.status >= 300){ cb('net'); return; }
+      var txt = x.responseText || '';
+      if(!txt.replace(/\s+/g, '')){ cb(null, null); return; }
+      var d;
+      try { d = JSON.parse(txt); } catch(e){ cb('bad'); return; }
+      cb(null, d);
+    };
+    x.onerror = function(){ cb('net'); };
+    x.ontimeout = function(){ cb('net'); };
+    try { x.send(); } catch(e){ cb('net'); }
   }
 
-  function readBans(raw){
-    var out = [], ks, i, k;
-    if(isArr(raw)){
-      for(i=0;i<raw.length;i++){
-        k = cleanHandle(raw[i]);
-        if(validHandle(k) && out.indexOf(k) < 0) out.push(k);
-      }
-      return out;
-    }
-    ks = objKeys(raw);
-    for(i=0;i<ks.length;i++){
-      if(!raw[ks[i]]) continue;
-      k = cleanHandle(ks[i]);
-      if(validHandle(k) && out.indexOf(k) < 0) out.push(k);
-    }
-    return out;
+  function tdGet(key, cb){
+    httpGet(TD_BASE + key + '?t=' + (new Date()).getTime(), cb);
   }
 
-  function bansMap(list){
-    var m = {}, i;
-    for(i=0;i<list.length;i++){ m[list[i]] = 1; }
-    return m;
+  function tdPut(key, val, cb){
+    var x = new XMLHttpRequest();
+    x.open('POST', TD_BASE + 'update', true);
+    x.timeout = 20000;
+    x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    x.onreadystatechange = function(){
+      if(x.readyState !== 4) return;
+      if(x.status !== 200){ cb('net'); return; }
+      var ok = false;
+      try { ok = (JSON.parse(x.responseText || '{}').status === 1); } catch(e){ ok = false; }
+      cb(ok ? null : 'write');
+    };
+    x.onerror = function(){ cb('net'); };
+    x.ontimeout = function(){ cb('net'); };
+    var body = 'key=' + enc(key) + '&value=' + enc(JSON.stringify(val));
+    try { x.send(body); } catch(e){ cb('net'); }
   }
 
-  function applyNotice(doc, raw){
-    if(raw && typeof raw === 'object'){
-      doc.notice.on = !!raw.on;
-      doc.notice.text = String(raw.text || '').slice(0, 60);
+  /* 읽고 -> 고치고 -> 쓰고 -> 다시 읽어 확인. 사이에 다른 사람이 썼으면 한 번 더. */
+  function tdUpdate(key, mutate, verify, cb, tries){
+    tries = tries || 0;
+    function retry(e){
+      if(tries >= 2){ cb(e); return; }
+      setTimeout(function(){ tdUpdate(key, mutate, verify, cb, tries + 1); }, 500);
     }
-    return doc;
+    tdGet(key, function(err, cur){
+      if(err){ retry('net'); return; }
+      var doc = (cur && typeof cur === 'object') ? cur : {};
+      var next;
+      try { next = mutate(doc) || doc; } catch(e){ cb('apply'); return; }
+      next.v = 2;
+      next.s = (new Date()).getTime();
+      tdPut(key, next, function(err2){
+        if(err2){ retry('write'); return; }
+        tdGet(key, function(err3, back){
+          var ok = true;
+          if(err3){ ok = false; }
+          else if(verify){ try { ok = !!verify(back || {}); } catch(e){ ok = false; } }
+          if(!ok){ retry('verify'); return; }
+          cb(null, next);
+        });
+      });
+    });
   }
 
-  /* ================= 가벼운 목록 (색인) =================
-   * 첫 화면에 필요한 건 인원수·태그·무작위 선택뿐이라 소개(i)·비번해시(p)·시각(a)은
-   * /tchin/entries 에 그대로 두고, /tchin/idx/{아이디} 에는 {t:[태그]} 만 둔다.
-   * 아이디는 노드 키로 쓰므로 값에 또 담지 않는다.
-   * Firebase 는 빈 배열을 지워 버리므로, 태그가 없는 글은 z:1 을 넣어
-   * 목록에서 사라지지 않게 한다.
-   */
+  function bucketOf(h){
+    var s = 0, i;
+    for(i = 0; i < h.length; i++){ s = (s + h.charCodeAt(i)) % NBUCK; }
+    return s;
+  }
+  function shardOf(h){
+    var s = 0, i;
+    for(i = 0; i < h.length; i++){ s = (s * 31 + h.charCodeAt(i)) % NENT; }
+    return s;
+  }
+
+  /* 델타 색인 한 칸 값: {t:[태그]} (태그가 없으면 z:1) */
   function idxVal(tags){
     var out = [], v = {}, i, t;
     if(isArr(tags)){
-      for(i=0;i<tags.length && out.length<MAX_TAGS;i++){
-        t = String(tags[i] || '').trim().slice(0,12);
+      for(i = 0; i < tags.length && out.length < MAX_TAGS; i++){
+        t = String(tags[i] || '').trim().slice(0, 12);
         if(t && out.indexOf(t) < 0) out.push(t);
       }
     }
@@ -1068,239 +1089,332 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     var out = [], i, t, parts;
     if(!v || typeof v !== 'object') return out;
     if(isArr(v.t)){
-      for(i=0;i<v.t.length && out.length<MAX_TAGS;i++){
-        t = String(v.t[i] || '').trim().slice(0,12);
+      for(i = 0; i < v.t.length && out.length < MAX_TAGS; i++){
+        t = String(v.t[i] || '').trim().slice(0, 12);
         if(t && out.indexOf(t) < 0) out.push(t);
       }
     } else if(typeof v.t === 'string'){
       parts = v.t.split('|');
-      for(i=0;i<parts.length && out.length<MAX_TAGS;i++){
-        t = parts[i].trim().slice(0,12);
+      for(i = 0; i < parts.length && out.length < MAX_TAGS; i++){
+        t = parts[i].trim().slice(0, 12);
         if(t && out.indexOf(t) < 0) out.push(t);
       }
     }
     return out;
   }
 
-  /* Firebase 는 목록을 {아이디: 값} 으로 돌려준다. 예전 캐시(배열)도 받아 준다. */
-  function readIdx(raw){
-    var out = [], ks, i, k, v, h, full, j;
-    if(isArr(raw)){
-      full = entryList(raw);
-      for(j=0;j<full.length;j++) out.push(full[j]);
-      return out;
+  /* 정적 명단 한 조각(뽑을 때 필요한 소개까지 들어 있다) */
+  var BUCK = {}, BWAIT = {};
+  function loadBucket(n, cb){
+    var cur = BUCK[n], k, e, m, i, w;
+    if(cur && cur !== 'loading'){ cb(null, cur); return; }
+    if(cur === 'loading'){ (BWAIT[n] = BWAIT[n] || []).push(cb); return; }
+    var name = (MAN && MAN.f && MAN.f.b) ? MAN.f.b[n] : '';
+    if(!name){ BUCK[n] = {}; cb(null, {}); return; }
+    BUCK[n] = 'loading';
+    BWAIT[n] = [cb];
+    httpGet(STATIC_BASE + name, function(err, obj){
+      m = {};
+      if(!err && obj && obj.e){
+        for(k in obj.e){
+          if(!obj.e.hasOwnProperty(k)) continue;
+          e = entryOf(obj.e[k]);
+          if(e) m[e.h] = e;
+        }
+      }
+      BUCK[n] = err ? null : m;
+      w = BWAIT[n] || [];
+      BWAIT[n] = [];
+      for(i = 0; i < w.length; i++){ w[i](err || null, m); }
+    });
+  }
+
+  /* 델타 등록 글 한 칸 (새로 등록된 사람들) */
+  var DSH = {}, DWAIT = {};
+  function loadDeltaShard(key, cb){
+    var cur = DSH[key], k, e, m, i, w;
+    if(cur && cur !== 'loading'){ cb(null, cur); return; }
+    if(cur === 'loading'){ (DWAIT[key] = DWAIT[key] || []).push(cb); return; }
+    DSH[key] = 'loading';
+    DWAIT[key] = [cb];
+    tdGet(key, function(err, doc){
+      m = {};
+      if(!err && doc && doc.e){
+        for(k in doc.e){
+          if(!doc.e.hasOwnProperty(k)) continue;
+          e = entryOf(doc.e[k]);
+          if(e) m[e.h] = e;
+        }
+      }
+      DSH[key] = err ? null : m;
+      w = DWAIT[key] || [];
+      DWAIT[key] = [];
+      for(i = 0; i < w.length; i++){ w[i](err || null, m); }
+    });
+  }
+
+  /* 아이디 한 명의 소개: 델타(새 글·수정) -> 정적 조각 순서로 찾는다 */
+  function loadEntryRecord(h, cb){
+    if(ST.didx && !ST.didx[h]){
+      loadBucket(bucketOf(h), function(err0, b0){ cb(err0 || null, (b0 && b0[h]) ? b0[h] : null); });
+      return;
     }
-    ks = objKeys(raw);
-    for(i=0;i<ks.length;i++){
-      k = ks[i];
-      v = raw[k];
-      h = cleanHandle((v && v.h) ? v.h : k);
-      if(!validHandle(h)) continue;
-      out.push({ h:h, t:idxTags(v), i:'', p:'', a:0 });
+    loadDeltaShard(DKEY.e[shardOf(h)], function(err, m){
+      if(!err && m && m[h]){ cb(null, m[h]); return; }
+      loadBucket(bucketOf(h), function(err2, b){
+        if(b && b[h]){ cb(err2 || null, b[h]); return; }
+        cb(err2 || null, null);
+      });
+    });
+  }
+
+  /* 차단·공지: 정적 스냅숏 위에 관리자 조정(adm)을 덮는다 */
+  function staticBans(){
+    var m = {}, b = (MAN && MAN.bans) || {}, k, h;
+    for(k in b){
+      if(!b.hasOwnProperty(k) || !b[k]) continue;
+      h = cleanHandle(k);
+      if(validHandle(h)) m[h] = 1;
     }
-    out.sort(function(a,b){ return a.h < b.h ? -1 : (a.h > b.h ? 1 : 0); });
+    return m;
+  }
+  function mergedBans(adm){
+    var m = staticBans(), un, ban, k, h;
+    adm = adm || {};
+    un = adm.unbans || {};
+    ban = adm.bans || {};
+    for(k in un){ if(un.hasOwnProperty(k) && un[k]){ h = cleanHandle(k); delete m[h]; } }
+    for(k in ban){ if(ban.hasOwnProperty(k) && ban[k]){ h = cleanHandle(k); if(validHandle(h)) m[h] = 1; } }
+    return m;
+  }
+  function bansList(m){
+    var out = [], k;
+    for(k in m){ if(m.hasOwnProperty(k) && m[k]) out.push(k); }
+    out.sort();
+    return out;
+  }
+  function mergedNotice(adm){
+    var n = (MAN && MAN.notice) || {};
+    var out = { on: !!n.on, text: String(n.text || '').slice(0, 60) };
+    if(adm && adm.notice && typeof adm.notice === 'object'){
+      out.on = !!adm.notice.on;
+      out.text = String(adm.notice.text || '').slice(0, 60);
+    }
     return out;
   }
 
-  function docFromIdx(rawEntries, rawNotice, rawBans){
+  /* 정적 색인(짧은 형식)을 목록으로 */
+  function listFromIdx(raw){
+    var out = [], tags, rows, i, j, ts, row, ti, t, h;
+    if(!raw || typeof raw !== 'object') return out;
+    tags = isArr(raw.T) ? raw.T : [];
+    rows = isArr(raw.e) ? raw.e : [];
+    for(i = 0; i < rows.length; i++){
+      row = rows[i];
+      if(!isArr(row)) continue;
+      h = cleanHandle(row[0]);
+      if(!validHandle(h)) continue;
+      ts = [];
+      if(isArr(row[1])){
+        for(j = 0; j < row[1].length && ts.length < MAX_TAGS; j++){
+          ti = Number(row[1][j]);
+          t = tags[ti];
+          if(t && ts.indexOf(t) < 0) ts.push(t);
+        }
+      }
+      out.push({ h:h, t:ts, i:'', p:'', a:0 });
+    }
+    return out;
+  }
+
+  /* 델타 색인·삭제·차단을 정적 목록에 합쳐 화면용 목록을 만든다 */
+  function buildDoc(list, metaDoc, admDoc){
+    var map = {}, order = [], es = [], i, h, k, e, ne, ts;
+    var idx = (metaDoc && metaDoc.idx) || {};
+    var del = {}, dd = (metaDoc && metaDoc.del) || {}, ad = (admDoc && admDoc.del) || {};
+    var bans = mergedBans(admDoc);
+    for(i = 0; i < list.length; i++){
+      e = list[i];
+      if(!e || !validHandle(e.h)) continue;
+      if(!map[e.h]) order.push(e.h);
+      map[e.h] = e;
+    }
+    for(h in idx){
+      if(!idx.hasOwnProperty(h)) continue;
+      k = cleanHandle(h);
+      if(!validHandle(k)) continue;
+      ts = idxTags(idx[h]);
+      if(map[k]){ map[k].t = ts; }
+      else { ne = { h:k, t:ts, i:'', p:'', a:0 }; map[k] = ne; order.push(k); }
+    }
+    for(h in dd){ if(dd.hasOwnProperty(h) && dd[h]) del[cleanHandle(h)] = 1; }
+    for(h in ad){ if(ad.hasOwnProperty(h) && ad[h]) del[cleanHandle(h)] = 1; }
+    for(i = 0; i < order.length; i++){
+      e = map[order[i]];
+      if(del[e.h] || bans[e.h]) continue;
+      es.push(e);
+    }
     var doc = emptyDoc();
-    doc.entries = readIdx(rawEntries);
-    applyNotice(doc, rawNotice);
-    doc.bans = readBans(rawBans);
+    doc.entries = es;
+    doc.bans = bansList(bans);
+    doc.notice = mergedNotice(admDoc);
     doc.src = {};
     return doc;
   }
 
-  /* 색인 한 칸 쓰기: 실패하면 한 번 더 시도하고, 그래도 안 되면 넘어간다
-   * (글 자체는 이미 저장됐고, 빠진 색인은 주간 점검이 메운다) */
-  function putIdx(h, tags, cb){
-    fbPut('idx/' + h + '.json', idxVal(tags), function(err){
-      if(!err){ if(cb) cb(null); return; }
-      fbPut('idx/' + h + '.json', idxVal(tags), function(err2){
-        if(cb) cb(err2 || null);
-      });
-    });
-  }
-
-  /* 색인 한 칸 지우기: 삭제는 한 번 더 시도하고, 그래도 남으면 주간 점검에 맡긴다 */
-  function delIdx(h, tries, cb){
-    fbDel('idx/' + h + '.json', function(err){
-      if(!err){ cb(); return; }
-      if(tries >= 2){ cb(); return; }
-      delIdx(h, tries + 1, cb);
-    });
-  }
-
-  /*
-   * 명단이 커져서(수천 명) 매번 통째로 받으면 무료 전송량을 많이 쓴다.
-   * 저장할 때마다 바뀌는 도장(stamp)만 먼저 확인하고, 도장이 같으면
-   * 이 브라우저에 저장해 둔 명단을 그대로 쓴다.
-   */
-  var CACHE_KEY = 'tchin_doc_v2';
-
-  function cacheRead(){
-    var v = null;
-    try { v = JSON.parse(window.localStorage.getItem(CACHE_KEY) || 'null'); } catch(e){ v = null; }
-    if(!v || typeof v !== 'object') return null;
-    return v;
-  }
-
-  function cacheWrite(stamp, doc){
+  /* 이 브라우저에 남겨 두는 정적 목록(같은 세대면 다시 안 받는다) */
+  var CACHE_KEY = 'tchin_hybrid_v3';
+  function cacheRead(v){
     try {
-      window.localStorage.setItem(CACHE_KEY, JSON.stringify({
-        s: stamp, e: doc.entries, n: doc.notice, b: doc.bans
-      }));
+      var o = JSON.parse(window.localStorage.getItem(CACHE_KEY) || 'null');
+      if(o && o.v === v && isArr(o.e) && o.e.length) return o.e;
     } catch(e){}
+    return null;
+  }
+  function cacheWrite(v, list){
+    try { window.localStorage.setItem(CACHE_KEY, JSON.stringify({ v:v, e:list })); } catch(e){}
   }
 
-  function finishDoc(doc, rawEntries, rawNotice, rawBans){
-    var i;
-    doc.entries = readEntries(rawEntries);
-    applyNotice(doc, rawNotice);
-    doc.bans = readBans(rawBans);
-    doc.src = {};
-    for(i=0;i<doc.entries.length;i++){ doc.src[doc.entries[i].h] = doc.entries[i].h; }
-    return doc;
-  }
+  var ST = { meta:null, adm:null };
 
   function loadAll(cb){
-    var got = { s:null, n:null, b:null }, pending = 3, failed = false;
-    function done(){
-      pending--;
-      if(pending > 0) return;
-      if(failed){ cb('net'); return; }
-      var cached = cacheRead();
-      if(cached && got.s !== null && cached.s === got.s && cached.e){
-        cb(null, docFromIdx(cached.e, got.n || cached.n, got.b), false);
-        return;
+    httpGet(STATIC_BASE + META_URL + '?t=' + (new Date()).getTime(), function(err, man){
+      if(err || !man || !man.f){ cb('net'); return; }
+      MAN = man;
+      if(man.d && man.d.meta && isArr(man.d.e)) DKEY = man.d;
+      var got = { meta:null, adm:null }, pending = 2, failed = false;
+      var list = cacheRead(man.v);
+      function finish(l2){
+        var k;
+        ST.meta = got.meta || {};
+        ST.adm = got.adm || {};
+        ST.didx = {};
+        var ix = ST.meta.idx || {};
+        for(k in ix){ if(ix.hasOwnProperty(k)) ST.didx[cleanHandle(k)] = 1; }
+        cb(null, buildDoc(l2, ST.meta, ST.adm));
       }
-      /* 명단 전체(entries.json) 대신 색인(idx.json)만 받는다 */
-      fbGet('idx.json', function(err, raw){
-        if(err){ cb('net'); return; }
-        var doc = docFromIdx(raw, got.n, got.b);
-        if(!doc.entries.length && got.s){
-          /* 색인이 비었는데 명단이 있었다(도장이 있다): 색인 사고로 보고 통째로 받아 되살린다 */
-          fbGet('entries.json', function(e2, full){
-            if(e2){ cb('net'); return; }
-            var d2 = finishDoc(emptyDoc(), full, got.n, got.b);
-            if(d2.entries.length === 0){ cb(null, doc, false); return; }
-            if(got.s !== null) cacheWrite(got.s, d2);
-            cb(null, d2, false);
-          });
-          return;
-        }
-        if(got.s !== null) cacheWrite(got.s, doc);
-        cb(null, doc, false);
-      });
-    }
-    fbGet('stamp.json', function(e, v){ if(e) failed = true; got.s = v; done(); });
-    fbGet('notice.json', function(e, v){ if(e) failed = true; got.n = v; done(); });
-    fbGet('bans.json', function(e, v){ if(e) failed = true; got.b = v; done(); });
+      function done(){
+        pending--;
+        if(pending > 0) return;
+        if(failed){ cb('net'); return; }
+        if(list){ finish(list); return; }
+        httpGet(STATIC_BASE + man.f.idx, function(e2, raw){
+          if(e2){ cb('net'); return; }
+          var l2 = listFromIdx(raw);
+          if(l2.length) cacheWrite(man.v, l2);
+          finish(l2);
+        });
+      }
+      tdGet(DKEY.meta, function(e, v){ if(e) failed = true; got.meta = v; done(); });
+      tdGet(DKEY.adm, function(e, v){ if(e) failed = true; got.adm = v; done(); });
+    });
   }
 
-  /* 관리자용: 소개·시각까지 담은 전체 명단. 관리자로 들어왔을 때만 받는다. */
+  /* 관리자용: 소개·시각까지 담은 전체 명단(정적 전체 + 델타) */
   function loadFull(cb){
-    fbGet('entries.json', function(err, raw){
-      if(err){ cb(err); return; }
-      S.full = readEntries(raw);
-      cb(null, S.full);
-    });
-  }
-
-  /* 관리자 화면에 전체 명단이 와 있으니, 색인에서 빠진 글이 있으면 채워 넣는다.
-   * (지우지는 않는다. 글 자체가 남아 있는데 색인만 없을 때를 메우는 것) */
-  function healIdx(){
-    if(!isArr(S.full) || !S.data || !isArr(S.data.entries)) return;
-    var have = {}, miss = [], i, es = S.data.entries;
-    for(i=0;i<es.length;i++) have[es[i].h] = 1;
-    for(i=0;i<S.full.length;i++){ if(!have[S.full[i].h]) miss.push(S.full[i]); }
-    for(i=0;i<miss.length;i++){ fbPut('idx/' + miss[i].h + '.json', idxVal(miss[i].t), function(){}); }
-    if(miss.length) stampNow();
-  }
-
-  function loadAdminFull(){
-    loadFull(function(err){
-      if(!err) healIdx();
-      if(S.admin) renderAdmin();
-    });
-  }
-
-  /* 명단이 바뀌었다는 도장을 찍는다 (바뀐 뒤에 부른다) */
-  function stampNow(cb){
-    var n = (new Date()).getTime();
-    fbPut('stamp.json', n, function(){
-      if(cb) cb(n);
-    });
-  }
-
-  /* 공지·차단 고치기: 읽고 -> 고치고 -> 쓰고 -> 다시 읽어 확인 */
-  function commitMain(apply, cb, tries){
-    tries = tries || 0;
-    var got = { n:null, b:null }, pending = 2, failed = false;
+    var list = [], pending = 1 + DKEY.e.length, failed = false, i;
     function step(){
       pending--;
       if(pending > 0) return;
       if(failed){ cb('net'); return; }
-      var doc = emptyDoc();
-      applyNotice(doc, got.n);
-      doc.bans = readBans(got.b);
-      var res = null;
-      try { res = apply(doc); } catch(e){ cb('apply'); return; }
-      if(!res || !res.sig){ cb(null, doc, res); return; }
-      var p2 = 2, failed2 = false;
-      function done2(){
-        p2--;
-        if(p2 > 0) return;
-        if(failed2){ cb('net'); return; }
-        verify();
-      }
-      function verify(){
-        var g2 = { n:null, b:null }, p3 = 2, failed3 = false;
-        function done3(){
-          p3--;
-          if(p3 > 0) return;
-          if(failed3){ cb('net'); return; }
-          var d2 = emptyDoc(), ok = true;
-          applyNotice(d2, g2.n);
-          d2.bans = readBans(g2.b);
-          if(res.check){ try { ok = !!res.check(d2); } catch(e){ ok = true; } }
-          if(!ok && tries < 2){
-            setTimeout(function(){ commitMain(apply, cb, tries + 1); }, 700);
-            return;
-          }
-          cb(null, d2, res);
-        }
-        fbGet('notice.json', function(e, v){ if(e) failed3 = true; g2.n = v; done3(); });
-        fbGet('bans.json', function(e, v){ if(e) failed3 = true; g2.b = v; done3(); });
-      }
-      fbPut('notice.json', { on: !!doc.notice.on, text: String(doc.notice.text || '') }, function(e){ if(e) failed2 = true; done2(); });
-      fbPut('bans.json', bansMap(doc.bans), function(e){ if(e) failed2 = true; done2(); });
+      S.full = buildDoc(list, ST.meta || {}, ST.adm || {}).entries;
+      cb(null, S.full);
     }
-    fbGet('notice.json', function(e, v){ if(e) failed = true; got.n = v; step(); });
-    fbGet('bans.json', function(e, v){ if(e) failed = true; got.b = v; step(); });
+    httpGet(STATIC_BASE + 'static_entries.json?v=' + (MAN ? MAN.v : '0'), function(err, obj){
+      var k, e;
+      if(err || !obj || !obj.e){ failed = true; }
+      else {
+        for(k in obj.e){
+          if(!obj.e.hasOwnProperty(k)) continue;
+          e = entryOf(obj.e[k]);
+          if(e) list.push(e);
+        }
+      }
+      step();
+    });
+    for(i = 0; i < DKEY.e.length; i++){
+      loadDeltaShard(DKEY.e[i], function(err, m){
+        var k;
+        if(err){ failed = true; }
+        else if(m){
+          for(k in m){ if(m.hasOwnProperty(k)) list.push(m[k]); }
+        }
+        step();
+      });
+    }
   }
 
-  /* 아이디가 들어 있는 곳 찾기 (아이디 하나가 노드 하나) */
+  function loadAdminFull(){
+    loadFull(function(){ if(S.admin) renderAdmin(); });
+  }
+
+  /* 관리자 조정(공지·차단) 저장: 정적 기준값과 달라진 것만 adm 칸에 적는다 */
+  function commitMain(apply, cb){
+    tdGet(DKEY.adm, function(err, cur){
+      if(err){ cb('net'); return; }
+      var adm = (cur && typeof cur === 'object') ? cur : {};
+      var doc = { notice: mergedNotice(adm), bans: bansList(mergedBans(adm)) };
+      var res = null;
+      try { res = apply(doc); } catch(e){ cb('apply'); return; }
+      var base = staticBans(), sn = mergedNotice(null), k, h, i;
+      var outBans = {}, outUn = {}, noteOn = false;
+      for(h in base){ if(base.hasOwnProperty(h) && doc.bans.indexOf(h) < 0) outUn[h] = 1; }
+      for(i = 0; i < doc.bans.length; i++){
+        h = doc.bans[i];
+        if(!base[h]) outBans[h] = 1;
+      }
+      noteOn = doc.notice && (!!doc.notice.on !== sn.on || String(doc.notice.text || '') !== sn.text);
+      tdUpdate(DKEY.adm, function(d){
+        d.bans = outBans;
+        d.unbans = outUn;
+        if(noteOn) d.notice = { on: !!doc.notice.on, text: String(doc.notice.text || '').slice(0, 60) };
+        else delete d.notice;
+        return d;
+      }, function(back){
+        var d2 = { notice: mergedNotice(back), bans: bansList(mergedBans(back)) };
+        if(!res || !res.check) return true;
+        try { return !!res.check(d2); } catch(e){ return true; }
+      }, function(err2){
+        if(err2){ cb('net'); return; }
+        cb(null, doc, res);
+      });
+    });
+  }
+
   function findEntries(h, cb){
-    fbGet('entries/' + h + '.json', function(err, raw){
+    loadEntryRecord(h, function(err, e){
       if(err){ cb(err); return; }
-      var out = [], e = entryOf(raw);
-      if(e) out.push({ key:h, entry:e });
-      cb(null, out);
+      cb(null, e ? [{ key:h, entry:e }] : []);
+    });
+  }
+
+  /* 델타 칸에 남은 사본 지우기(삭제 표시는 meta.del 쪽에 남는다) */
+  function removeFromDelta(h, cb){
+    var key = DKEY.e[shardOf(h)];
+    tdGet(key, function(err, doc){
+      if(err || !doc || !doc.e || !doc.e[h]){ cb(); return; }
+      tdUpdate(key, function(d){
+        if(d.e) delete d.e[h];
+        return d;
+      }, function(back){ return !back || !back.e || !back.e[h]; }, function(){ cb(); });
+    });
+  }
+
+  function delEntry(h, cb){
+    tdUpdate(DKEY.meta, function(doc){
+      if(!doc.del || typeof doc.del !== 'object') doc.del = {};
+      doc.del[h] = (new Date()).getTime();
+      if(doc.idx && doc.idx[h]) delete doc.idx[h];
+      return doc;
+    }, function(back){ return !!(back && back.del && back.del[h]); }, function(err){
+      if(err){ cb('net'); return; }
+      if(ST.didx) delete ST.didx[h];
+      removeFromDelta(h, function(){ cb(null); });
     });
   }
 
   function removeFromShards(keys, h, cb){
-    fbDel('entries/' + h + '.json', function(err){
-      if(err){ cb(err); return; }
-      delIdx(h, 0, function(){
-        fbGet('entries/' + h + '.json', function(err2, raw){
-          if(err2){ cb(err2); return; }
-          if(!raw){ stampNow(function(){ cb(null, true); }); return; }
-          cb(null, false);
-        });
-      });
-    });
+    delEntry(h, function(err){ cb(err, !err); });
   }
 
   function syncAll(){
@@ -1309,7 +1423,6 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       renderAll();
     });
   }
-
   /* ================= 화면 ================= */
   var VIEWS = { draw:'viewDraw', result:'viewResult', register:'viewRegister', admin:'viewAdmin', forest:'viewForest', thread:'viewThread' };
   var SEG_ITEMS = [['draw','뽑기'], ['register','등록하기'], ['forest','대나무숲']];
@@ -1598,24 +1711,23 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     }, 520);
   }
 
-  /* 색인에서 뽑은 한 명의 소개만 /tchin/entries/{아이디}.json 으로 따로 받아 온다 */
+  /* 색인에서 뽑은 한 명의 소개만 그 사람이 든 정적 조각(또는 델타 칸)에서 찾아 온다 */
   function drawPick(list, tries){
     var pick = pickEntry(list);
     if(!pick){ S.busy = false; refresh(); show('draw'); return; }
     S.lastDrawn = pick.h;
     renderResult(pick, true);
     show('result');
-    fbGet('entries/' + pick.h + '.json', function(err, raw){
+    loadEntryRecord(pick.h, function(err, full){
       if(S.lastDrawn !== pick.h) return;
-      var full = entryOf(raw);
       if(!err && full){
         S.busy = false;
         mergeEntry(full);
         renderResult(full, false);
         return;
       }
-      if(!err && !raw && tries < 3){
-        /* 색인에만 남아 있고 글은 이미 지워진 경우: 다음 사람을 뽑는다 */
+      if(!err && !full && tries < 3){
+        /* 목록에만 남아 있고 글은 이미 지워진 경우: 다음 사람을 뽑는다 */
         drawPick(withoutEntry(list, pick.h), tries + 1);
         return;
       }
@@ -1765,24 +1877,32 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   }
 
   /*
-   * 등록/수정: 아이디 하나가 노드 하나라 여러 명이 동시에 등록해도
-   * 서로의 글을 덮어쓰지 않는다. 등록 제한 인원은 두지 않는다.
+   * 등록/수정: 정적 명단은 건드리지 않고, 새 글만 델타 칸에 쌓는다.
+   * 같은 아이디로 다시 올리면 델타 글이 정적 글을 덮어쓴다(수정).
    */
   function saveEntry(entry, tries){
-    var h = entry.h;
-    fbGet('bans.json', function(err, raw){
-      if(err){ afterSave('net', null, h); return; }
-      if(readBans(raw).indexOf(h) >= 0){ afterSave(null, { fail:'banned' }, h); return; }
-      fbPut('entries/' + h + '.json', entry, function(err2){
-        if(err2){ afterSave('net', null, h); return; }
-        fbGet('entries/' + h + '.json', function(err3, got){
-          if(err3){ afterSave('net', null, h); return; }
-          if(!entryOf(got)){ afterSave('net', null, h); return; }
-          /* 목록용 색인도 같이 맞춘다 (실패해도 글은 저장된 상태라 다시 시도하고 넘어간다) */
-          putIdx(h, entry.t, function(){
-            stampNow(function(){ afterSave(null, null, h, entry); });
-          });
-        });
+    var h = entry.h, key = DKEY.e[shardOf(h)], i;
+    if(S.data && S.data.bans && S.data.bans.indexOf(h) >= 0){ afterSave(null, { fail:'banned' }, h); return; }
+    tries = tries || 0;
+    tdUpdate(key, function(doc){
+      if(!doc.e || typeof doc.e !== 'object') doc.e = {};
+      doc.e[h] = entry;
+      return doc;
+    }, function(back){ return !!(back && back.e && back.e[h]); }, function(err){
+      if(err){
+        if(tries < 1){ saveEntry(entry, tries + 1); return; }
+        afterSave('net', null, h);
+        return;
+      }
+      /* 목록용 색인도 같이 맞춘다. 여기가 늦게 실패해도 글은 남아 있고,
+         주간 점검이 델타 글을 보고 목록을 다시 맞춘다. */
+      tdUpdate(DKEY.meta, function(doc){
+        if(!doc.idx || typeof doc.idx !== 'object') doc.idx = {};
+        doc.idx[h] = idxVal(entry.t);
+        if(doc.del && doc.del[h]) delete doc.del[h];
+        return doc;
+      }, function(back){ return !!(back && back.idx && back.idx[h]); }, function(err2){
+        afterSave(null, err2 ? { idx:1 } : null, h, entry);
       });
     });
   }
@@ -1790,48 +1910,28 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   function afterSave(err, res, h, entry){
     $('submitBtn').disabled = false;
     $('submitBtn').textContent = '등록하기';
-    if(err){ S.busy = false; toast('저장이 안 됐어요. 잠시 후 다시 해주세요'); return; }
+    S.busy = false;
+    if(err){ toast('저장이 안 됐어요. 잠시 후 다시 해주세요'); return; }
     if(res && res.fail === 'banned'){
-      S.busy = false;
       showErr('handleErr','이 아이디는 등록이 제한됐어요.');
       toast('이 아이디는 등록이 제한됐어요');
       return;
     }
-    if(res && res.fail === 'full'){
-      S.busy = false;
-      toast('지금 등록이 너무 많아요. 잠시 후 다시 해주세요');
-      return;
+    /* 델타 칸에 이미 들어갔으니 목록을 다시 받지 않고 이 화면에 바로 반영한다 */
+    if(!ST.didx) ST.didx = {};
+    ST.didx[h] = 1;
+    if(S.data && isArr(S.data.entries) && entry){
+      mergeEntry(entry);
     }
-    loadAll(function(e2, doc){
-      S.busy = false;
-      if(!e2 && doc){ S.data = doc; S.srcMap = doc.src; S.loaded = true; renderAll(); }
-      var mine = null;
-      var es = entries();
-      for(var i=0;i<es.length;i++){ if(es[i].h === h) mine = es[i]; }
-      if(!mine && entry && S.data && isArr(S.data.entries)){
-        /* 저장·확인까지 끝난 내 글: 목록 반영이 한 박자 늦어도 내 화면은 맞춘다 */
-        S.data.entries.push(entry);
-        mine = entry;
-      }
-      if(mine && entry && !mine.i){
-        /* 목록(색인)에는 소개가 없으니, 방금 쓴 소개로 결과 카드를 채운다 */
-        mergeEntry(entry);
-        mine = entry;
-      }
-      if(!mine){
-        if(S.data && S.data.bans && S.data.bans.indexOf(h) >= 0) toast('이 아이디는 등록이 제한됐어요');
-        else toast('저장이 안 됐어요. 잠시 후 다시 해주세요');
-        return;
-      }
-      clearForm();
-      S.tag = '';
-      renderAll();
-      toast('올렸어요! 이제 누가 뽑아 갈 수 있어요');
-      S.lastDrawn = '';
-      renderResult(mine);
-      $('resultMeta').textContent = '방금 올린 내 소개';
-      show('result');
-    });
+    clearForm();
+    S.tag = '';
+    renderAll();
+    if(S.admin) loadAdminFull();
+    toast('올렸어요! 이제 누가 뽑아 갈 수 있어요');
+    S.lastDrawn = '';
+    renderResult(entry);
+    $('resultMeta').textContent = '방금 올린 내 소개';
+    show('result');
   }
 
   /* ================= 삭제 ================= */
@@ -2408,42 +2508,177 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 
   function fCmtKey(postId){ return FPATH + 'comments/' + postId + '.json'; }
 
+  /* 대나무숲도 같은 방식: 기존 글은 정적 파일, 새 글·댓글·하트만 델타 칸 */
+  var FST = null;    // { posts:{id:글}, comments:{글ID:{댓글ID:댓글}} } 합쳐 둔 원본
+  var FWAIT = null;  // 불러오는 중이면 콜백을 모아 둔다
+
+  function fPostList(m){
+    var out = [], k;
+    for(k in m){ if(m.hasOwnProperty(k)) out.push(m[k]); }
+    out.sort(fByTime);
+    return out;
+  }
+
+  function fBuildForest(base, f0, f1, f2, adm){
+    var posts = {}, comments = {}, k, pid, cid, p, c, n, i;
+    var addPost = function(src){
+      var kk, pp;
+      if(!src) return;
+      for(kk in src){
+        if(!src.hasOwnProperty(kk)) continue;
+        pp = fPostOf(src[kk]);
+        if(pp) posts[pp.i] = pp;
+      }
+    };
+    var addCmts = function(src){
+      if(!src) return;
+      for(pid in src){
+        if(!src.hasOwnProperty(pid)) continue;
+        for(cid in src[pid]){
+          if(!src[pid].hasOwnProperty(cid)) continue;
+          c = fCmtOf(src[pid][cid]);
+          if(!c) continue;
+          if(!comments[pid]) comments[pid] = {};
+          comments[pid][c.i] = c;
+        }
+      }
+    };
+    addPost(base ? base.posts : null);
+    addPost(f0 ? f0.posts : null);
+    var del = {};
+    if(f0 && f0.del){ for(k in f0.del){ if(f0.del.hasOwnProperty(k) && f0.del[k]) del[k] = 1; } }
+    if(adm && adm.fdel){ for(k in adm.fdel){ if(adm.fdel.hasOwnProperty(k) && adm.fdel[k]) del[k] = 1; } }
+    for(k in del){ if(del.hasOwnProperty(k)) delete posts[k]; }
+    addCmts(base ? base.comments : null);
+    addCmts(f1 ? f1.cm : null);
+    var pairs = [];
+    if(f1 && isArr(f1.del)){
+      for(i = 0; i < f1.del.length; i++){ if(isArr(f1.del[i]) && f1.del[i].length === 2) pairs.push(f1.del[i]); }
+    }
+    if(adm && isArr(adm.cdel)){
+      for(i = 0; i < adm.cdel.length; i++){ if(isArr(adm.cdel[i]) && adm.cdel[i].length === 2) pairs.push(adm.cdel[i]); }
+    }
+    for(i = 0; i < pairs.length; i++){
+      pid = String(pairs[i][0]);
+      cid = String(pairs[i][1]);
+      if(comments[pid] && comments[pid][cid]) delete comments[pid][cid];
+    }
+    if(f2 && f2.h){
+      for(pid in f2.h){
+        if(!f2.h.hasOwnProperty(pid) || !posts[pid]) continue;
+        n = parseInt(f2.h[pid], 10);
+        if(n >= 0) posts[pid].h = n;
+      }
+    }
+    for(pid in posts){
+      if(!posts.hasOwnProperty(pid)) continue;
+      posts[pid].c = comments[pid] ? objKeys(comments[pid]).length : 0;
+    }
+    return { posts:posts, comments:comments };
+  }
+
   function fGetFeed(cb){
-    fbGet(FPATH + 'posts.json', function(err, raw){
-      if(err){ cb(err); return; }
-      cb(null, fDocOf(raw));
-    });
+    var i, man, got, pending, failed;
+    if(FST){ cb(null, { v:1, posts:fPostList(FST.posts) }); return; }
+    if(FWAIT){ FWAIT.push(cb); return; }
+    FWAIT = [cb];
+    man = MAN || {};
+    got = { base:null, f0:null, f1:null, f2:null };
+    pending = 4;
+    failed = false;
+    function done(){
+      var w, doc, j;
+      pending--;
+      if(pending > 0) return;
+      if(!FST && failed && !got.base){
+        w = FWAIT;
+        FWAIT = null;
+        for(j = 0; j < w.length; j++) w[j]('net');
+        return;
+      }
+      FST = fBuildForest(got.base, got.f0, got.f1, got.f2, ST.adm || {});
+      doc = { v:1, posts:fPostList(FST.posts) };
+      w = FWAIT;
+      FWAIT = null;
+      for(j = 0; j < w.length; j++) w[j](null, doc);
+    }
+    httpGet(STATIC_BASE + ((man.f && man.f.forest) ? man.f.forest : 'static_forest.json'), function(e, v){ if(e) failed = true; got.base = v; done(); });
+    tdGet(DKEY.f0, function(e, v){ if(e) failed = true; got.f0 = v; done(); });
+    tdGet(DKEY.f1, function(e, v){ if(e) failed = true; got.f1 = v; done(); });
+    tdGet(DKEY.f2, function(e, v){ if(e) failed = true; got.f2 = v; done(); });
   }
 
+  /* 댓글은 대나무숲을 불러올 때 같이 받아 두므로 여기선 메모리에서 꺼낸다 */
   function fGetCmts(postId, cb){
-    fbGet(fCmtKey(postId), function(err, raw){
+    fGetFeed(function(err, doc){
+      var list = [], m, k, i;
       if(err){ cb(err); return; }
-      cb(null, fCmtDocOf(raw));
+      m = FST ? FST.comments[postId] : null;
+      if(m){ for(k in m){ if(m.hasOwnProperty(k)) list.push(m[k]); } }
+      list.sort(fByTime);
+      cb(null, { v:1, i:postId, cm:list });
     });
   }
 
-  /* 글 하나 = 노드 하나. 통째로 PUT 해서 다른 사람 글을 건드리지 않는다. */
+  /* 글 하나 = 델타 칸 안의 한 칸. 통째로 다시 쓰되 확인까지 한다. */
   function fPutPost(post, cb){
-    fbPut(FPATH + 'posts/' + post.i + '.json', post, cb);
+    tdUpdate(DKEY.f0, function(doc){
+      if(!doc.posts || typeof doc.posts !== 'object') doc.posts = {};
+      doc.posts[post.i] = post;
+      if(doc.del && doc.del[post.i]) delete doc.del[post.i];
+      return doc;
+    }, function(back){ return !!(back && back.posts && back.posts[post.i]); }, cb);
   }
 
   function fDelPost(id, cb){
-    fbDel(FPATH + 'posts/' + id + '.json', function(err){
-      if(err){ cb(err); return; }
-      fbDel(fCmtKey(id), function(){ cb(null); });
-    });
+    tdUpdate(DKEY.f0, function(doc){
+      if(doc.posts && doc.posts[id]) delete doc.posts[id];
+      if(!doc.del || typeof doc.del !== 'object') doc.del = {};
+      doc.del[id] = 1;
+      return doc;
+    }, function(back){ return !!(back && back.del && back.del[id]); }, cb);
   }
 
   function fPutCmt(postId, cmt, cb){
-    fbPut(FPATH + 'comments/' + postId + '/' + cmt.i + '.json', cmt, cb);
+    tdUpdate(DKEY.f1, function(doc){
+      if(!doc.cm || typeof doc.cm !== 'object') doc.cm = {};
+      if(!doc.cm[postId] || typeof doc.cm[postId] !== 'object') doc.cm[postId] = {};
+      doc.cm[postId][cmt.i] = cmt;
+      return doc;
+    }, function(back){ return !!(back && back.cm && back.cm[postId] && back.cm[postId][cmt.i]); }, cb);
   }
 
   function fDelCmt(postId, cmtId, cb){
-    fbDel(FPATH + 'comments/' + postId + '/' + cmtId + '.json', cb);
+    tdUpdate(DKEY.f1, function(doc){
+      var pair = [postId, cmtId], has = false, i;
+      if(doc.cm && doc.cm[postId] && doc.cm[postId][cmtId]) delete doc.cm[postId][cmtId];
+      if(!isArr(doc.del)) doc.del = [];
+      for(i = 0; i < doc.del.length; i++){
+        if(!isArr(doc.del[i]) || doc.del[i].length < 2) continue;
+        if(String(doc.del[i][0]) === postId && String(doc.del[i][1]) === cmtId){ has = true; break; }
+      }
+      if(!has) doc.del.push(pair);
+      return doc;
+    }, function(back){
+      var i;
+      if(!back || !isArr(back.del)) return false;
+      for(i = 0; i < back.del.length; i++){
+        if(!isArr(back.del[i]) || back.del[i].length < 2) continue;
+        if(String(back.del[i][0]) === postId && String(back.del[i][1]) === cmtId) return true;
+      }
+      return false;
+    }, cb);
   }
 
+  /* 하트 수(절대값)와 댓글 수. 댓글 수는 델타 댓글에서 자동으로 세므로 저장하지 않는다. */
   function fSetNum(postId, field, n, cb){
-    fbPut(FPATH + 'posts/' + postId + '/' + field + '.json', n, cb);
+    var target = Math.max(0, parseInt(n, 10) || 0);
+    if(field !== 'h'){ if(cb) cb(null); return; }
+    tdUpdate(DKEY.f2, function(doc){
+      if(!doc.h || typeof doc.h !== 'object') doc.h = {};
+      doc.h[postId] = target;
+      return doc;
+    }, function(back){ return !!(back && back.h && String(back.h[postId]) === String(target)); }, cb);
   }
 
   function fHeartRevert(post, on){
@@ -2721,6 +2956,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       btn.disabled = false;
       btn.textContent = '올리기';
       if(err){ toast('올리지 못했어요. 잠시 후 다시 해 주세요'); return; }
+      if(FST){ FST.posts[post.i] = post; }
       var doc = S.forest.doc || { v:1, posts:[] };
       var out = [post], i;
       for(i=0;i<doc.posts.length;i++){ if(doc.posts[i].i !== post.i) out.push(doc.posts[i]); }
@@ -2767,6 +3003,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       var th2 = S.forest.th;
       if(!th2 || th2.id !== postId) return;
       if(err){ toast('댓글이 달리지 않았어요. 잠시 후 다시 해 주세요'); return; }
+      if(FST){ if(!FST.comments[postId]) FST.comments[postId] = {}; FST.comments[postId][cmt.i] = cmt; }
       var list = th2.cm ? th2.cm.slice() : [];
       var out = [], i, j, c;
       for(i=0;i<list.length;i++){ if(list[i].i !== cmt.i) out.push(list[i]); }
@@ -2813,18 +3050,16 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     if(on) hs.push(post.i);
     else hs.splice(idx, 1);
     fHeartSave(hs);
-    var delta = on ? 1 : -1;
-    fbGet(FPATH + 'posts/' + post.i + '/h.json', function(err, cur){
+    var cur = parseInt(post.h, 10) || 0;
+    var target = Math.max(0, cur + (on ? 1 : -1));
+    fSetNum(post.i, 'h', target, function(err){
       if(err){ fHeartRevert(post, on); return; }
-      var target = Math.max(0, (parseInt(cur, 10) || 0) + delta);
-      fSetNum(post.i, 'h', target, function(err2){
-        if(err2){ fHeartRevert(post, on); return; }
-        var p3 = fFindPost(post.i) || ((S.forest.th && S.forest.th.id === post.i) ? S.forest.th.post : null);
-        if(p3) p3.h = target;
-        if(S.forest.th && S.forest.th.id === post.i && p3) S.forest.th.post = p3;
-        if(S.view === 'forest') renderForest();
-        if(S.view === 'thread') renderThread();
-      });
+      var p3 = fFindPost(post.i) || ((S.forest.th && S.forest.th.id === post.i) ? S.forest.th.post : null);
+      if(p3) p3.h = target;
+      if(FST && FST.posts[post.i]) FST.posts[post.i].h = target;
+      if(S.forest.th && S.forest.th.id === post.i && p3) S.forest.th.post = p3;
+      if(S.view === 'forest') renderForest();
+      if(S.view === 'thread') renderThread();
     });
   }
 
@@ -2866,6 +3101,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     fDelPost(post.i, function(err){
       if(err){ toast('삭제가 안 됐어요. 잠시 후 다시 해 주세요'); return; }
       var wasAdmin = !!(S.forest.th && S.forest.th.fromAdmin);
+      if(FST){ if(FST.posts[post.i]) delete FST.posts[post.i]; if(FST.comments[post.i]) delete FST.comments[post.i]; }
       if(S.forest.doc){
         var out2 = [], oi;
         for(oi=0;oi<S.forest.doc.posts.length;oi++){
@@ -2899,6 +3135,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       pending--;
       if(pending > 0) return;
       if(failed){ toast('삭제가 안 됐어요. 잠시 후 다시 해 주세요'); return; }
+      if(FST && FST.comments[postId]){ for(var fi=0;fi<targets.length;fi++){ if(FST.comments[postId][targets[fi]]) delete FST.comments[postId][targets[fi]]; } }
       var keep = [], ki;
       for(ki=0;ki<list.length;ki++){
         if(targets.indexOf(list[ki].i) >= 0) continue;
