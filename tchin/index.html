@@ -104,7 +104,7 @@ button{font-family:inherit;}
   font-size:12.5px; font-weight:550; color:var(--ink3);
 }
 .seg b, .seg span{
-  height:28px; padding:0 13px; border-radius:999px;
+  height:28px; padding:0 11px; border-radius:999px;
   display:flex; align-items:center;
   letter-spacing:-0.02em; cursor:pointer;
   -webkit-user-select:none; user-select:none;
@@ -388,6 +388,75 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 .emptyhint{margin:6px 0 0; font-size:11.5px; color:var(--ink4); line-height:1.6;}
 .admfoot{margin:18px 0 24px; text-align:center; font-size:10.5px; color:var(--ink4); line-height:1.7;}
 
+/* ---------- forest (대나무숲) ---------- */
+#viewForest{padding-bottom:6px;}
+.phead{margin-top:10px;}
+.phead h1{margin:0; font-size:19.5px; font-weight:700; letter-spacing:-0.04em; display:flex; align-items:center; gap:7px;}
+.phead h1 .leaf{display:flex; color:#5fa77f;}
+.phead p{margin:6px 0 0; font-size:11px; line-height:1.55; color:var(--ink4); letter-spacing:-0.015em;}
+.compose{margin-top:11px; background:#fff; border:1px solid var(--line); border-radius:18px; padding:12px 14px 11px; box-shadow:0 1px 2px rgba(24,24,27,.025);}
+.compose .ta{display:block; width:100%; height:54px; border:0; outline:none; background:transparent; resize:none; font-family:inherit; font-size:13px; line-height:1.6; color:var(--ink); letter-spacing:-0.015em; padding:0;}
+.compose .ta::placeholder{color:var(--ink4);}
+.compose .row{display:flex; align-items:center; gap:7px; margin-top:4px; padding-top:9px; border-top:1px solid var(--line-soft);}
+.pwbox{flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:6px; height:34px; padding:0 11px; border:1px solid var(--line); border-radius:10px; background:#fff;}
+.pwbox svg{color:var(--ink4); flex:0 0 auto;}
+.pwbox input{flex:1 1 auto; min-width:0; border:0; outline:none; background:transparent; font-family:inherit; font-size:11.5px; color:var(--ink); padding:0; letter-spacing:.08em;}
+.pwbox input::placeholder{color:var(--ink4); letter-spacing:-0.01em;}
+.post-btn{flex:0 0 auto; height:34px; padding:0 15px; border-radius:10px; background:var(--ink); color:#fff; border:0; font-family:inherit; font-size:12px; font-weight:600; letter-spacing:-0.02em; display:inline-flex; align-items:center; gap:5px; cursor:pointer;}
+.post-btn:active{transform:scale(.98);}
+.post-btn[disabled]{background:#c9c7bf; cursor:default;}
+.fhead{display:flex; align-items:center; justify-content:space-between; margin:9px 2px 0; font-size:10.5px; color:var(--ink4); letter-spacing:-0.01em;}
+.fhead b{color:var(--ink3); font-weight:600;}
+.feed{margin-top:9px; display:flex; flex-direction:column; gap:7px;}
+.post{background:#fff; border:1px solid var(--line-soft); border-radius:18px; padding:11px 14px 6px; box-shadow:0 1px 2px rgba(24,24,27,.02); cursor:pointer;}
+.pmeta{display:flex; align-items:center; gap:8px;}
+.av-anon{width:26px; height:26px; border-radius:50%; background:#f3f1ea; border:1px solid var(--line-soft); display:flex; align-items:center; justify-content:center; color:#a5a398; flex:0 0 auto;}
+.pname{font-size:12px; font-weight:650; letter-spacing:-0.02em;}
+.ptime{font-size:10.5px; color:var(--ink4); letter-spacing:-0.01em;}
+.pbody{margin:8px 0 0; font-size:13px; line-height:1.58; color:var(--ink2); letter-spacing:-0.018em; white-space:pre-line; overflow-wrap:anywhere;}
+.pacts{display:flex; align-items:center; gap:2px; margin-top:7px; padding-top:6px; border-top:1px solid var(--line-soft);}
+.ico{display:inline-flex; align-items:center; gap:4px; height:26px; padding:0 7px; border-radius:999px; font-family:inherit; font-size:11.5px; font-weight:500; color:var(--ink3); letter-spacing:-0.01em; border:0; background:none; cursor:pointer;}
+.ico svg{color:var(--ink4);}
+.ico.on{color:var(--ink); font-weight:650;}
+.ico.on svg{color:#18181b;}
+.delbtn{margin-left:auto; display:inline-flex; align-items:center; gap:4px; height:26px; padding:0 8px; border-radius:999px; border:0; background:none; font-family:inherit; font-size:10.5px; color:var(--ink4); letter-spacing:-0.01em; cursor:pointer;}
+.delbtn svg{color:#c2bfb4;}
+.fhint{margin:6px 2px; font-size:11.5px; color:var(--ink4); line-height:1.6; letter-spacing:-0.015em;}
+
+/* thread */
+.backrow{display:flex; align-items:center; gap:6px; margin-top:8px;}
+.backbtn{display:inline-flex; align-items:center; gap:4px; border:0; background:none; padding:0; font-family:inherit; font-size:12px; font-weight:600; color:var(--ink2); letter-spacing:-0.02em; cursor:pointer;}
+.backbtn svg{color:var(--ink3);}
+.backrow .n{margin-left:auto; font-size:10.5px; font-weight:400; color:var(--ink4); letter-spacing:-0.01em;}
+.opcard{margin-top:8px; background:#fff; border:1px solid var(--line); border-radius:18px; padding:15px 16px 10px; box-shadow:1px 2px 14px rgba(24,24,27,.035);}
+.opcard .pbody{font-size:14px; line-height:1.75; margin-top:10px;}
+.cwrap{margin-top:11px; background:#fff; border:1px solid var(--line-soft); border-radius:18px; padding:13px 16px 5px;}
+.chead{display:flex; align-items:center; gap:6px; font-size:11px; font-weight:650; color:var(--ink); letter-spacing:-0.015em; padding-bottom:3px;}
+.chead em{font-style:normal; font-weight:400; color:var(--ink4); font-size:10.5px;}
+.cmt{display:flex; align-items:flex-start; padding:12px 0; border-top:1px solid var(--line-soft);}
+.cmt .cmain{flex:1 1 auto; min-width:0;}
+.crow{display:flex; align-items:center; gap:6px;}
+.tag{display:inline-flex; align-items:center; height:19px; padding:0 7px; border-radius:999px; background:#f3f1ea; color:var(--ink3); font-size:10px; font-weight:600; letter-spacing:-0.01em; white-space:nowrap; flex:0 0 auto;}
+.tag.writer{background:var(--mint); border:1px solid var(--mint-line); color:var(--mint-ink);}
+.ctime{font-size:10px; color:var(--ink4); letter-spacing:-0.01em;}
+.cbody{margin:6px 0 0; font-size:12.5px; line-height:1.68; color:var(--ink2); letter-spacing:-0.018em; white-space:pre-line; overflow-wrap:anywhere;}
+.creply{border:0; background:none; font-family:inherit; font-size:10px; color:var(--ink4); padding:0 2px; height:19px; cursor:pointer; letter-spacing:-0.01em;}
+.cdel{margin-left:auto; flex:0 0 auto; display:inline-flex; align-items:center; gap:3px; height:22px; padding:0 6px; border-radius:7px; border:0; background:none; font-family:inherit; font-size:10px; color:var(--ink4); letter-spacing:-0.01em; cursor:pointer;}
+.cdel svg{color:#c9c6bb;}
+.rep{margin-top:9px; padding:7px 0 0 10px; border-left:2px solid #f0eee7;}
+.rep .crow{gap:5px;}
+.rep .cbody{margin-top:4px; font-size:11.5px; line-height:1.6;}
+.rep + .rep{margin-top:7px;}
+.ccompose{margin-top:auto; position:sticky; bottom:0; background:#fff; border:1px solid var(--line); border-radius:16px; padding:11px 12px 10px; box-shadow:0 -1px 12px rgba(24,24,27,.03); margin-bottom:calc(4px + env(safe-area-inset-bottom)); z-index:5;}
+.ccompose .cinput{display:block; width:100%; height:44px; border:0; outline:none; background:transparent; resize:none; font-family:inherit; font-size:12.5px; line-height:1.6; color:var(--ink); letter-spacing:-0.015em; padding:0;}
+.ccompose .cinput::placeholder{color:var(--ink4);}
+.ccompose .row{display:flex; align-items:center; gap:6px; margin-top:4px; padding-top:9px; border-top:1px solid var(--line-soft);}
+.ccompose .pwbox{height:32px;}
+.ccompose .post-btn{height:32px; padding:0 14px;}
+.replyto{display:flex; align-items:center; gap:6px; margin-bottom:7px; padding:5px 9px; border-radius:9px; background:var(--mint); border:1px solid var(--mint-line); font-size:10.5px; font-weight:600; color:var(--mint-ink); letter-spacing:-0.015em;}
+.replyto[hidden]{display:none;}
+.replyto button{margin-left:auto; border:0; background:none; color:#7ba593; font-size:12px; font-weight:600; cursor:pointer; padding:0 2px;}
+
 /* ---------- modal + toast ---------- */
 .overlay{
   position:fixed; inset:0; background:rgba(24,24,27,.34);
@@ -418,6 +487,11 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 .toast.on{opacity:1; transform:translate(-50%,0);}
 .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
 
+@media (max-width:389px){
+  .seg{font-size:12px;}
+  .seg b, .seg span{padding:0 9px;}
+  .brand{font-size:13.5px; gap:7px;}
+}
 @media (max-width:359px){
   .tagrow{grid-template-columns:repeat(3,1fr);}
   h1{font-size:24px;}
@@ -449,7 +523,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       트친소 뽑기
     </div>
     <div class="seg" id="seg">
-      <b data-go="draw">뽑기</b><span data-go="register">등록하기</span>
+      <b data-go="draw">뽑기</b><span data-go="register">등록하기</span><span data-go="forest">대나무숲</span>
     </div>
   </div>
 
@@ -604,6 +678,12 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     </div>
 
     <div class="admsec">
+      <h2>대나무숲 글 <span class="n" id="admForestN">0건</span></h2>
+      <div class="adminlist" id="admForest"></div>
+      <p class="helper">글을 열어 댓글도 바로 지울 수 있어요. (비번 없이 삭제)</p>
+    </div>
+
+    <div class="admsec">
       <h2>차단된 아이디 <span class="n" id="banCount">0개</span></h2>
       <div id="banList"></div>
       <div class="row" style="margin-top:12px;">
@@ -614,6 +694,71 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 
     <p class="admfoot">삭제·차단은 바로 반영되고 되돌릴 수 없어요.<br>모든 방문자에게 같은 목록이 보입니다.</p>
   </section>
+
+  <!-- ============ 5. 대나무숲 ============ -->
+  <section class="view" id="viewForest">
+    <div class="phead">
+      <h1>
+        <span class="leaf"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V8"/><path d="M12 8c0-3.3 2.4-5.6 6-6 .3 3.7-2 6-6 6z"/><path d="M12 13c0-3-2.2-5.2-5.6-5.6C6.1 10.9 8.3 13 12 13z"/></svg></span>
+        익명 대나무숲
+      </h1>
+      <p>하고 싶은 말은 여기다. 지울 땐 4자리 비번이면 돼요.</p>
+    </div>
+
+    <div class="compose">
+      <textarea class="ta" id="fBody" maxlength="300" placeholder="아무 말이나 편하게 적어 보세요"></textarea>
+      <div class="row">
+        <div class="pwbox">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.4"/><path d="M8 10V7.2a4 4 0 0 1 8 0V10"/></svg>
+          <input id="fPw" type="tel" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="삭제용 비번 4자리">
+        </div>
+        <button type="button" class="post-btn" id="fPost">올리기</button>
+      </div>
+    </div>
+
+    <div class="fhead"><b>최근 글</b><span id="fHeadMeta">전체 익명 · 0개</span></div>
+    <div class="feed" id="fFeed"></div>
+  </section>
+
+  <!-- ============ 6. 대나무숲 글 상세 ============ -->
+  <section class="view" id="viewThread">
+    <div class="backrow">
+      <button type="button" class="backbtn" id="thBack"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>대나무숲</span></button>
+      <span class="n" id="thMeta">글 0 · 댓글 0</span>
+    </div>
+    <div class="opcard" id="thOp"></div>
+    <div class="cwrap" id="thCmtWrap">
+      <div class="chead">댓글 <em id="thCmtN">0</em></div>
+      <div id="thCmt"></div>
+    </div>
+    <div class="ccompose">
+      <div class="replyto" id="thReplyTo" hidden><span id="thReplyLabel"></span>에게 답글<button type="button" id="thReplyCancel">×</button></div>
+      <textarea class="cinput" id="thBody" maxlength="200" placeholder="댓글 남기기"></textarea>
+      <div class="row">
+        <div class="pwbox">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.4"/><path d="M8 10V7.2a4 4 0 0 1 8 0V10"/></svg>
+          <input id="thPw" type="tel" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="삭제용 비번 4자리">
+        </div>
+        <button type="button" class="post-btn" id="thSend">달기</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 대나무숲 삭제 비번 -->
+<div class="overlay" id="fPwOverlay">
+  <div class="sheet">
+    <h3 id="fPwTitle">삭제하기</h3>
+    <p class="sc" id="fPwSub">올릴 때 정한 4자리 비번을 넣어 주세요.</p>
+    <div class="mfields">
+      <input class="field" id="fPwInput" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="숫자 4자리">
+      <p class="err" id="fPwErr" hidden></p>
+    </div>
+    <div class="macts">
+      <button class="btn ghost" type="button" data-close="fPwOverlay">취소</button>
+      <button class="btn primary" type="button" id="fPwOk">삭제하기</button>
+    </div>
+  </div>
 </div>
 
 <!-- 관리자 비번 -->
@@ -726,7 +871,8 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     regTags: [],
     admin: false,
     shardMap: null,   // { 저장키: [entry, ...] }
-    srcMap: null      // { 아이디: 그 아이디가 들어 있는 저장키 }
+    srcMap: null,     // { 아이디: 그 아이디가 들어 있는 저장키 }
+    forest: null      // 대나무숲 상태 { doc, loaded, loading, busy, th }
   };
 
   function emptyDoc(){
@@ -1151,7 +1297,8 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   }
 
   /* ================= 화면 ================= */
-  var VIEWS = { draw:'viewDraw', result:'viewResult', register:'viewRegister', admin:'viewAdmin' };
+  var VIEWS = { draw:'viewDraw', result:'viewResult', register:'viewRegister', admin:'viewAdmin', forest:'viewForest', thread:'viewThread' };
+  var SEG_ITEMS = [['draw','뽑기'], ['register','등록하기'], ['forest','대나무숲']];
   function show(view){
     S.view = view;
     for(var k in VIEWS){
@@ -1161,12 +1308,18 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     }
     var seg = $('seg');
     seg.innerHTML = '';
-    var onRegister = (view === 'register');
-    var b1 = document.createElement(onRegister ? 'span' : 'b');
-    b1.textContent = '뽑기'; b1.setAttribute('data-go', 'draw');
-    var b2 = document.createElement(onRegister ? 'b' : 'span');
-    b2.textContent = '등록하기'; b2.setAttribute('data-go', 'register');
-    seg.appendChild(b1); seg.appendChild(b2);
+    var active = 'draw';
+    if(view === 'register') active = 'register';
+    else if(view === 'forest' || view === 'thread') active = 'forest';
+    else if(view === 'admin') active = '';
+    for(var i=0;i<SEG_ITEMS.length;i++){
+      var go = SEG_ITEMS[i][0];
+      var lab = SEG_ITEMS[i][1];
+      var item = document.createElement(active === go ? 'b' : 'span');
+      item.textContent = lab;
+      item.setAttribute('data-go', go);
+      seg.appendChild(item);
+    }
     window.scrollTo(0, 0);
   }
 
@@ -1293,6 +1446,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     renderCount();
     renderFilters();
     renderStage();
+    if(S.forest && S.forest.loaded) renderForest();
     if(S.admin) renderAdmin();
   }
 
@@ -1610,6 +1764,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       $('adminPw').value = '';
       show('admin');
       if(!S.loaded) refresh();
+      if(!S.forest.loaded) fLoadForest();
       renderAdmin();
       toast('관리자로 들어왔어요');
     } else {
@@ -1660,6 +1815,8 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
         bl.appendChild(row);
       }
     }
+
+    renderAdminForest();
   }
 
   function adminRow(e){
@@ -1797,6 +1954,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     var go = closestAttr(ev.target, 'data-go');
     if(!go) return;
     if(go === 'register'){ renderRegTags(); show('register'); }
+    else if(go === 'forest'){ openForest(); }
     else { show('draw'); renderAll(); }
   });
 
@@ -1925,6 +2083,910 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     $('noticeState').textContent = $('noticeToggle').checked ? '켜짐' : '꺼짐';
   });
 
+  /* ================= 대나무숲 =================
+   * 전용 저장 키 하나(최근 글) + 글마다 댓글 키 하나.
+   * 작성자를 특정할 수 있는 값(아이디·IP 등)은 저장하지 않는다.
+   * 글 안의 '익명 N' 구분은 이 브라우저에만 있는 무작위 토큰과 글 ID를
+   * 섞은 단방향 해시로만 만들고, 다른 글로는 이어지지 않는다.
+   */
+  var FKEY = 'tchin_forest_v1_4f473aea92ad6a4b4eb3';
+  var FMAX_POSTS = 60;
+  var FMAX_CMT = 80;
+  var FBODY_MAX = 300;
+  var FCMT_MAX = 200;
+  var FTOK_KEY = 'tchin_forest_tok';
+  var FHEART_KEY = 'tchin_forest_hearts';
+  var FTOK = '';
+
+  var SVG_HEART = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.2s-7.4-4.4-7.4-9.4a4.1 4.1 0 0 1 7.4-2.4 4.1 4.1 0 0 1 7.4 2.4c0 5-7.4 9.4-7.4 9.4z"/></svg>';
+  var SVG_HEART_ON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20.2s-7.4-4.4-7.4-9.4a4.1 4.1 0 0 1 7.4-2.4 4.1 4.1 0 0 1 7.4 2.4c0 5-7.4 9.4-7.4 9.4z"/></svg>';
+  var SVG_CMT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.4c0 3.6-3.6 6.5-8 6.5-1 0-2-.15-2.9-.42L4.6 20l1.1-3.5C4.6 15.3 4 13.9 4 12.4c0-3.6 3.6-6.5 8-6.5s8 2.9 8 6.5z"/></svg>';
+  var SVG_TRASH = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9.5 7V4.6h5V7"/><path d="M6.4 7l.9 12.1a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7L17.6 7"/></svg>';
+  var SVG_AV = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.6-3.4 3.1-5 6.5-5s5.9 1.6 6.5 5"/></svg>';
+
+  function fHint(msg){
+    var p = document.createElement('p');
+    p.className = 'fhint';
+    p.textContent = msg;
+    return p;
+  }
+
+  function fRandHex(n){
+    var s = '', i, c = '0123456789abcdef';
+    try {
+      if(window.crypto && window.crypto.getRandomValues && window.Uint8Array){
+        var a = new Uint8Array(n);
+        window.crypto.getRandomValues(a);
+        for(i=0;i<n;i++){ s += c.charAt(a[i] & 15); }
+        return s;
+      }
+    } catch(e){}
+    for(i=0;i<n;i++){ s += c.charAt(Math.floor(Math.random() * 16)); }
+    return s;
+  }
+
+  function fToken(){
+    if(FTOK) return FTOK;
+    var t = '';
+    try { t = window.localStorage.getItem(FTOK_KEY) || ''; } catch(e){ t = ''; }
+    if(!/^[0-9a-f]{16,40}$/.test(t)){
+      t = fRandHex(24);
+      try { window.localStorage.setItem(FTOK_KEY, t); } catch(e){}
+    }
+    FTOK = t;
+    return t;
+  }
+
+  /* 이 글 안에서만 쓰는 익명 키 (토큰 + 글 ID 단방향 해시) */
+  function fAk(postId){ return fp('anon#' + fToken() + '#' + postId); }
+
+  function fHearts(){
+    var a = [];
+    try { a = JSON.parse(window.localStorage.getItem(FHEART_KEY) || '[]'); } catch(e){ a = []; }
+    if(!isArr(a)) a = [];
+    return a;
+  }
+  function fHeartSave(list){
+    try { window.localStorage.setItem(FHEART_KEY, JSON.stringify(list)); } catch(e){}
+  }
+
+  function fAgo(t){
+    var d = (new Date()).getTime() - (t || 0);
+    if(d < 0) d = 0;
+    var s = Math.floor(d / 1000);
+    if(s < 60) return '방금 전';
+    var m = Math.floor(s / 60);
+    if(m < 60) return m + '분 전';
+    var h = Math.floor(m / 60);
+    if(h < 24) return h + '시간 전';
+    var dd = Math.floor(h / 24);
+    if(dd < 7) return dd + '일 전';
+    return fmtTime(t);
+  }
+
+  /* 링크만 막는다 (욕설 등 표현은 자유, 필요하면 관리자가 지운다) */
+  function hasLink(s){
+    return /(https?:\/\/|www\.|t\.me\/|open\.kakao|bit\.ly|[a-z0-9-]+\.(com|net|kr|ly|me|io|co)\b)/i.test(String(s || ''));
+  }
+
+  function fByTime(a, b){ return (a.a || 0) - (b.a || 0); }
+
+  function cleanFid(v){ return String(v || '').replace(/[^0-9a-z]/g, '').slice(0, 20); }
+  function cleanFhash(v){ return String(v || '').replace(/[^0-9a-f]/g, '').slice(0, 24); }
+
+  function fPostOf(e){
+    if(!e || typeof e !== 'object') return null;
+    var id = cleanFid(e.i);
+    if(!id) return null;
+    var b = String(e.b || '').slice(0, FBODY_MAX);
+    if(!b) return null;
+    return {
+      i: id,
+      b: b,
+      h: Math.max(0, parseInt(e.h, 10) || 0),
+      c: Math.max(0, parseInt(e.c, 10) || 0),
+      a: Number(e.a) || 0,
+      k: cleanFhash(e.k),
+      p: cleanFhash(e.p),
+      s: cleanFhash(e.s)
+    };
+  }
+
+  function fDocOf(raw){
+    var d = { v:1, posts:[] }, i, p;
+    if(!raw || typeof raw !== 'object') return d;
+    if(isArr(raw.posts)){
+      for(i=0;i<raw.posts.length && d.posts.length <= FMAX_POSTS;i++){
+        p = fPostOf(raw.posts[i]);
+        if(p) d.posts.push(p);
+      }
+    }
+    return d;
+  }
+
+  function fCmtOf(e){
+    if(!e || typeof e !== 'object') return null;
+    var id = cleanFid(e.i);
+    if(!id) return null;
+    var b = String(e.b || '').slice(0, FCMT_MAX);
+    if(!b) return null;
+    return {
+      i: id,
+      b: b,
+      a: Number(e.a) || 0,
+      k: cleanFhash(e.k),
+      p: cleanFhash(e.p),
+      s: cleanFhash(e.s),
+      r: cleanFid(e.r)
+    };
+  }
+
+  function fCmtDocOf(raw){
+    var d = { v:1, i:'', cm:[] }, i, c;
+    if(!raw || typeof raw !== 'object') return d;
+    d.i = cleanFid(raw.i);
+    if(isArr(raw.cm)){
+      for(i=0;i<raw.cm.length && d.cm.length <= FMAX_CMT;i++){
+        c = fCmtOf(raw.cm[i]);
+        if(c) d.cm.push(c);
+      }
+    }
+    return d;
+  }
+
+  function storeDel(key, cb){
+    var x = new XMLHttpRequest();
+    x.open('POST', STORE_BASE + 'update', true);
+    x.timeout = 20000;
+    x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    x.onreadystatechange = function(){
+      if(x.readyState !== 4) return;
+      cb(x.status === 200 ? null : 'net');
+    };
+    x.onerror = function(){ cb('net'); };
+    x.ontimeout = function(){ cb('net'); };
+    try { x.send('key=' + enc(key) + '&value='); } catch(e){ cb('net'); }
+  }
+
+  function fCmtKey(postId){ return FKEY + '_p' + postId; }
+
+  function fGetFeed(cb){
+    storeGet(FKEY, function(err, raw){
+      if(err){ cb(err); return; }
+      cb(null, fDocOf(raw));
+    });
+  }
+
+  function fPutFeed(doc, cb){
+    storePut(FKEY, { v:1, posts:doc.posts }, cb);
+  }
+
+  /* 읽고 → 고치고 → 쓰고 → 다시 읽어 내 변경이 남았는지 확인, 실패하면 재시도 */
+  function fCommitFeed(apply, cb, tries){
+    tries = tries || 0;
+    fGetFeed(function(err, doc){
+      if(err){ cb(err); return; }
+      var res;
+      try { res = apply(doc); } catch(e){ cb('apply'); return; }
+      if(!res || !res.sig){ cb(null, doc, res); return; }
+      if(doc.posts.length > FMAX_POSTS) doc.posts = doc.posts.slice(0, FMAX_POSTS);
+      fPutFeed(doc, function(err2){
+        if(err2){ cb(err2); return; }
+        fGetFeed(function(err3, doc2){
+          if(err3){ cb(null, doc, res); return; }
+          var ok = true;
+          if(res.check){ try { ok = !!res.check(doc2); } catch(e){ ok = true; } }
+          if(!ok && tries < 2){
+            setTimeout(function(){ fCommitFeed(apply, cb, tries + 1); }, 700);
+            return;
+          }
+          cb(null, doc2 || doc, res);
+        });
+      });
+    });
+  }
+
+  function fGetCmts(postId, cb){
+    storeGet(fCmtKey(postId), function(err, raw){
+      if(err){ cb(err); return; }
+      cb(null, fCmtDocOf(raw));
+    });
+  }
+
+  function fCommitCmts(postId, apply, cb, tries){
+    tries = tries || 0;
+    var key = fCmtKey(postId);
+    storeGet(key, function(err, raw){
+      if(err){ cb(err); return; }
+      var doc = fCmtDocOf(raw);
+      doc.i = postId;
+      var res;
+      try { res = apply(doc); } catch(e){ cb('apply'); return; }
+      if(!res || !res.sig){ cb(null, doc, res); return; }
+      if(doc.cm.length > FMAX_CMT) doc.cm = doc.cm.slice(0, FMAX_CMT);
+      storePut(key, { v:1, i:postId, cm:doc.cm }, function(err2){
+        if(err2){ cb(err2); return; }
+        storeGet(key, function(err3, raw2){
+          if(err3){ cb(null, doc, res); return; }
+          var d2 = fCmtDocOf(raw2);
+          var ok = true;
+          if(res.check){ try { ok = !!res.check(d2); } catch(e){ ok = true; } }
+          if(!ok && tries < 2){
+            setTimeout(function(){ fCommitCmts(postId, apply, cb, tries + 1); }, 700);
+            return;
+          }
+          cb(null, d2, res);
+        });
+      });
+    });
+  }
+
+  /* ================= 대나무숲 상태 ================= */
+  S.forest = { doc:null, loaded:false, loading:false, busy:false, th:null };
+
+  function fFindPost(id){
+    var d = S.forest.doc;
+    if(!d) return null;
+    for(var i=0;i<d.posts.length;i++){ if(d.posts[i].i === id) return d.posts[i]; }
+    return null;
+  }
+
+  function fLoadForest(){
+    if(S.forest.loading) return;
+    S.forest.loading = true;
+    renderForest();
+    fGetFeed(function(err, doc){
+      S.forest.loading = false;
+      S.forest.loaded = true;
+      if(err){
+        renderForest();
+        if(S.view === 'forest') toast('글을 못 불러왔어요. 잠시 후 다시 시도해 주세요');
+        return;
+      }
+      S.forest.doc = doc;
+      renderForest();
+      if(S.admin) renderAdminForest();
+      var th = S.forest.th;
+      if(th && S.view === 'thread'){
+        var fresh = fFindPost(th.id);
+        if(fresh){ th.post = fresh; renderThread(); }
+        else if(th.fromAdmin){ S.forest.th = null; show('admin'); renderAdmin(); toast('이 글은 삭제되었어요'); }
+        else { S.forest.th = null; show('forest'); toast('이 글은 삭제되었어요'); }
+      }
+    });
+  }
+
+  function openForest(){
+    show('forest');
+    if(!S.forest.loaded) fLoadForest();
+    else renderForest();
+  }
+
+  /* ================= 대나무숲 화면 ================= */
+  function renderForest(){
+    var box = $('fFeed');
+    if(!box) return;
+    box.innerHTML = '';
+    var d = S.forest.doc;
+    $('fHeadMeta').textContent = '전체 익명 · ' + (d ? d.posts.length : 0) + '개';
+    if(!S.forest.loaded){ box.appendChild(fHint('불러오는 중…')); return; }
+    if(!d || !d.posts.length){ box.appendChild(fHint('아직 글이 없어요. 첫 번째로 한마디 남겨 볼까요?')); return; }
+    var list = d.posts.slice().sort(function(a, b){ return (b.a || 0) - (a.a || 0); });
+    for(var i=0;i<list.length;i++) box.appendChild(fPostEl(list[i], false));
+  }
+
+  function fPostEl(post, big){
+    var wrap = document.createElement('div');
+    wrap.className = big ? 'opcard' : 'post';
+    var on = fHearts().indexOf(post.i) >= 0;
+
+    var meta = document.createElement('div');
+    meta.className = 'pmeta';
+    var av = document.createElement('span');
+    av.className = 'av-anon';
+    av.innerHTML = SVG_AV;
+    var nm = document.createElement('span');
+    nm.className = 'pname';
+    nm.textContent = big ? '글쓴이' : '익명';
+    var tm = document.createElement('span');
+    tm.className = 'ptime';
+    tm.textContent = fAgo(post.a);
+    meta.appendChild(av); meta.appendChild(nm); meta.appendChild(tm);
+
+    var body = document.createElement('p');
+    body.className = 'pbody';
+    body.textContent = post.b;
+
+    var acts = document.createElement('div');
+    acts.className = 'pacts';
+    var hb = document.createElement('button');
+    hb.type = 'button';
+    hb.className = 'ico' + (on ? ' on' : '');
+    hb.innerHTML = on ? SVG_HEART_ON : SVG_HEART;
+    var hc = document.createElement('span');
+    hc.textContent = String(post.h || 0);
+    hb.appendChild(hc);
+    hb.setAttribute('data-heart', post.i);
+
+    var cb2 = document.createElement('button');
+    cb2.type = 'button';
+    cb2.className = 'ico';
+    cb2.innerHTML = SVG_CMT;
+    var cc = document.createElement('span');
+    cc.textContent = String(post.c || 0);
+    cb2.appendChild(cc);
+    if(!big) cb2.setAttribute('data-th', post.i);
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'delbtn';
+    del.innerHTML = SVG_TRASH;
+    del.appendChild(document.createTextNode('삭제'));
+    del.setAttribute('data-dpost', post.i);
+
+    acts.appendChild(hb); acts.appendChild(cb2); acts.appendChild(del);
+    wrap.appendChild(meta); wrap.appendChild(body); wrap.appendChild(acts);
+    if(!big) wrap.setAttribute('data-th', post.i);
+    return wrap;
+  }
+
+  function fLabels(post, cm){
+    var map = {}, n = 0, sorted = cm.slice().sort(fByTime), i, c;
+    for(i=0;i<sorted.length;i++){
+      c = sorted[i];
+      if(c.k && c.k === post.k) continue;
+      if(!map[c.k]){ n++; map[c.k] = n; }
+    }
+    return map;
+  }
+
+  function fLabelOf(post, c, labels){
+    if(c.k && c.k === post.k) return '글쓴이';
+    return '익명 ' + (labels[c.k] || 0);
+  }
+
+  function fCmtEl(post, c, labels, isRep){
+    var row = document.createElement('div');
+    row.className = isRep ? 'rep' : 'cmt';
+    var main = document.createElement('div');
+    main.className = 'cmain';
+
+    var head = document.createElement('div');
+    head.className = 'crow';
+    var tag = document.createElement('span');
+    tag.className = 'tag' + ((c.k && c.k === post.k) ? ' writer' : '');
+    tag.textContent = fLabelOf(post, c, labels);
+    var tm = document.createElement('span');
+    tm.className = 'ctime';
+    tm.textContent = fAgo(c.a);
+    var rb = document.createElement('button');
+    rb.type = 'button';
+    rb.className = 'creply';
+    rb.textContent = '답글';
+    rb.setAttribute('data-reply', c.i);
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'cdel';
+    del.innerHTML = SVG_TRASH;
+    del.appendChild(document.createTextNode('삭제'));
+    del.setAttribute('data-dcmt', c.i);
+    head.appendChild(tag); head.appendChild(tm); head.appendChild(rb); head.appendChild(del);
+
+    var body = document.createElement('p');
+    body.className = 'cbody';
+    body.textContent = c.b;
+
+    main.appendChild(head); main.appendChild(body);
+    row.appendChild(main);
+    row.fMain = main;
+    return row;
+  }
+
+  function fCmtById(id){
+    var th = S.forest.th;
+    if(!th || !th.cm) return null;
+    for(var i=0;i<th.cm.length;i++){ if(th.cm[i].i === id) return th.cm[i]; }
+    return null;
+  }
+
+  function renderThread(){
+    var th = S.forest.th;
+    if(!th) return;
+    var post = th.post;
+    if(!post) return;
+    var op = $('thOp');
+    op.innerHTML = '';
+    op.appendChild(fPostEl(post, true));
+
+    var n = th.cm ? th.cm.length : 0;
+    $('thCmtN').textContent = th.loading ? '…' : String(n);
+    $('thMeta').textContent = '글 ' + (S.forest.doc ? S.forest.doc.posts.length : 0) + ' · 댓글 ' + n;
+
+    var box = $('thCmt');
+    box.innerHTML = '';
+    if(th.loading){ box.appendChild(fHint('댓글을 불러오는 중…')); }
+    else if(!n){ box.appendChild(fHint('아직 댓글이 없어요. 첫 댓글을 남겨 볼까요?')); }
+    else {
+      var labels = fLabels(post, th.cm);
+      var tops = [], i, j, c, r;
+      for(i=0;i<th.cm.length;i++){
+        c = th.cm[i];
+        if(!c.r || !fCmtById(c.r)) tops.push(c);
+      }
+      tops.sort(fByTime);
+      for(i=0;i<tops.length;i++){
+        var el = fCmtEl(post, tops[i], labels, false);
+        var reps = [];
+        for(j=0;j<th.cm.length;j++){ if(th.cm[j].r === tops[i].i) reps.push(th.cm[j]); }
+        reps.sort(fByTime);
+        for(j=0;j<reps.length;j++){
+          r = fCmtEl(post, reps[j], labels, true);
+          el.fMain.appendChild(r);
+        }
+        box.appendChild(el);
+      }
+    }
+
+    var rt = $('thReplyTo');
+    if(th.reply){
+      $('thReplyLabel').textContent = th.reply.label;
+      rt.hidden = false;
+    } else {
+      rt.hidden = true;
+    }
+  }
+
+  function openThread(id, fromAdmin){
+    var post = fFindPost(id);
+    if(!post){ toast('글을 찾을 수 없어요'); return; }
+    S.forest.th = { id:id, post:post, cm:null, loading:true, fromAdmin:!!fromAdmin, reply:null };
+    show('thread');
+    renderThread();
+    fGetCmts(id, function(err, doc){
+      var th = S.forest.th;
+      if(!th || th.id !== id) return;
+      th.loading = false;
+      if(err){ toast('댓글을 못 불러왔어요'); renderThread(); return; }
+      th.cm = doc.cm;
+      renderThread();
+      if(post && post.c !== doc.cm.length) fBumpCount(id, doc.cm.length);
+    });
+  }
+
+  /* ================= 대나무숲 쓰기 ================= */
+  function fPwHash(salt, pw){ return fp(salt + '#' + pw); }
+  function fPwOk4(pw, rec){
+    return !!(rec && rec.p && rec.s && rec.p === fPwHash(rec.s, pw));
+  }
+
+  function fSendPost(){
+    if(S.forest.busy) return;
+    var bodyEl = $('fBody');
+    var pwEl = $('fPw');
+    var body = String(bodyEl.value || '').replace(/^\s+|\s+$/g, '');
+    var pw = String(pwEl.value || '').replace(/\D/g, '');
+    if(!body){ toast('하고 싶은 말을 적어 주세요'); bodyEl.focus(); return; }
+    if(body.length > FBODY_MAX){ toast('글은 ' + FBODY_MAX + '자까지 쓸 수 있어요'); return; }
+    if(hasLink(body)){ toast('링크는 넣을 수 없어요'); return; }
+    if(pw.length !== 4){ toast('삭제용 비번 4자리를 넣어 주세요'); pwEl.focus(); return; }
+
+    var salt = fRandHex(8);
+    var id = fRandHex(10);
+    var post = {
+      i: id, b: body, h: 0, c: 0, a: (new Date()).getTime(),
+      k: fAk(id), p: fPwHash(salt, pw), s: salt
+    };
+
+    S.forest.busy = true;
+    var btn = $('fPost');
+    btn.disabled = true;
+    btn.textContent = '올리는 중…';
+    fCommitFeed(function(doc){
+      var out = [post], i;
+      for(i=0;i<doc.posts.length;i++){ if(doc.posts[i].i !== post.i) out.push(doc.posts[i]); }
+      doc.posts = out;
+      return {
+        sig: 'post:' + post.i,
+        check: function(d2){
+          for(var j=0;j<d2.posts.length;j++){ if(d2.posts[j].i === post.i) return true; }
+          return false;
+        }
+      };
+    }, function(err, doc){
+      S.forest.busy = false;
+      btn.disabled = false;
+      btn.textContent = '올리기';
+      if(err){ toast('올리지 못했어요. 잠시 후 다시 해 주세요'); return; }
+      /* 확인용 재읽기가 이전 값을 돌려줄 때가 있어, 내 글은 반드시 목록에 넣는다 */
+      var has = false, i;
+      for(i=0;i<doc.posts.length;i++){ if(doc.posts[i].i === post.i) has = true; }
+      if(!has) doc.posts.unshift(post);
+      S.forest.doc = doc;
+      S.forest.loaded = true;
+      bodyEl.value = '';
+      pwEl.value = '';
+      renderForest();
+      if(S.admin) renderAdminForest();
+      toast('올렸어요');
+    });
+  }
+
+  function fSendCmt(){
+    var th = S.forest.th;
+    if(!th || S.forest.busy) return;
+    var bodyEl = $('thBody');
+    var pwEl = $('thPw');
+    var body = String(bodyEl.value || '').replace(/^\s+|\s+$/g, '');
+    var pw = String(pwEl.value || '').replace(/\D/g, '');
+    if(!body){ toast('댓글을 적어 주세요'); bodyEl.focus(); return; }
+    if(body.length > FCMT_MAX){ toast('댓글은 ' + FCMT_MAX + '자까지 쓸 수 있어요'); return; }
+    if(hasLink(body)){ toast('링크는 넣을 수 없어요'); return; }
+    if(pw.length !== 4){ toast('삭제용 비번 4자리를 넣어 주세요'); pwEl.focus(); return; }
+    if(th.cm && th.cm.length >= FMAX_CMT){ toast('이 글엔 댓글이 너무 많아요'); return; }
+
+    var salt = fRandHex(8);
+    var cmt = {
+      i: fRandHex(10), b: body, a: (new Date()).getTime(),
+      k: fAk(th.id), p: fPwHash(salt, pw), s: salt,
+      r: th.reply ? th.reply.id : ''
+    };
+    var postId = th.id;
+
+    S.forest.busy = true;
+    var btn = $('thSend');
+    btn.disabled = true;
+    btn.textContent = '달리는 중…';
+    fCommitCmts(postId, function(doc){
+      var out = [], i;
+      for(i=0;i<doc.cm.length;i++){ if(doc.cm[i].i !== cmt.i) out.push(doc.cm[i]); }
+      out.push(cmt);
+      doc.cm = out;
+      return {
+        sig: 'cmt:' + cmt.i,
+        check: function(d2){
+          for(var j=0;j<d2.cm.length;j++){ if(d2.cm[j].i === cmt.i) return true; }
+          return false;
+        }
+      };
+    }, function(err, doc){
+      S.forest.busy = false;
+      btn.disabled = false;
+      btn.textContent = '달기';
+      var th2 = S.forest.th;
+      if(!th2 || th2.id !== postId) return;
+      if(err){ toast('댓글이 달리지 않았어요. 잠시 후 다시 해 주세요'); return; }
+      var got = false, gi;
+      for(gi=0;gi<doc.cm.length;gi++){ if(doc.cm[gi].i === cmt.i) got = true; }
+      if(!got) doc.cm.push(cmt);
+      th2.cm = doc.cm;
+      var pp = fFindPost(postId) || th2.post;
+      if(pp) pp.c = doc.cm.length;
+      th2.post = pp;
+      th2.loading = false;
+      bodyEl.value = '';
+      pwEl.value = '';
+      th2.reply = null;
+      renderThread();
+      fBumpCount(postId, doc.cm.length);
+      toast('댓글을 달았어요');
+    });
+  }
+
+  function fBumpCount(postId, n){
+    fCommitFeed(function(doc){
+      var found = false, i;
+      for(i=0;i<doc.posts.length;i++){
+        if(doc.posts[i].i === postId){
+          found = true;
+          if(doc.posts[i].c === n) return { sig:null };
+          doc.posts[i].c = n;
+        }
+      }
+      if(!found) return { sig:null };
+      return {
+        sig: 'count:' + postId + ':' + n,
+        check: function(d2){
+          for(var j=0;j<d2.posts.length;j++){
+            if(d2.posts[j].i === postId && d2.posts[j].c === n) return true;
+          }
+          return false;
+        }
+      };
+    }, function(err, doc){
+      if(err || !doc) return;
+      if(S.forest.doc){
+        var p0 = fFindPost(postId);
+        if(p0) p0.c = n;
+      }
+      if(S.view === 'thread' && S.forest.th){
+        S.forest.th.post = fFindPost(postId) || S.forest.th.post;
+        renderThread();
+      }
+      if(S.view === 'forest') renderForest();
+      if(S.admin) renderAdminForest();
+    });
+  }
+
+  function fToggleHeart(post){
+    var hs = fHearts();
+    var idx = hs.indexOf(post.i);
+    var on = idx < 0;
+    if(on) hs.push(post.i);
+    else hs.splice(idx, 1);
+    fHeartSave(hs);
+    var delta = on ? 1 : -1;
+    var target = -1;   /* 재시도해도 같은 값으로 맞춰 두 번 더해지지 않게 */
+    fCommitFeed(function(doc){
+      var p = null, i;
+      for(i=0;i<doc.posts.length;i++){ if(doc.posts[i].i === post.i) p = doc.posts[i]; }
+      if(!p) return { sig:null };
+      if(target < 0) target = Math.max(0, (p.h || 0) + delta);
+      p.h = target;
+      var want = target;
+      return {
+        sig: 'heart:' + post.i + ':' + want,
+        check: function(d2){
+          for(var j=0;j<d2.posts.length;j++){
+            if(d2.posts[j].i === post.i && d2.posts[j].h === want) return true;
+          }
+          return false;
+        }
+      };
+    }, function(err, doc){
+      if(err){
+        var hs2 = fHearts();
+        var k2 = hs2.indexOf(post.i);
+        if(on && k2 >= 0){ hs2.splice(k2, 1); fHeartSave(hs2); }
+        else if(!on && k2 < 0){ hs2.push(post.i); fHeartSave(hs2); }
+        toast('공감이 저장되지 않았어요');
+      } else {
+        if(doc) S.forest.doc = doc;
+        var p3 = fFindPost(post.i) || ((S.forest.th && S.forest.th.id === post.i) ? S.forest.th.post : null);
+        if(p3 && target >= 0) p3.h = target;
+        if(S.forest.th && S.forest.th.id === post.i && p3) S.forest.th.post = p3;
+      }
+      if(S.view === 'forest') renderForest();
+      if(S.view === 'thread') renderThread();
+    });
+  }
+
+  /* ================= 대나무숲 삭제 ================= */
+  var fPwCb = null;
+
+  function fErrPw(msg){
+    var e = $('fPwErr');
+    e.textContent = msg;
+    e.hidden = false;
+  }
+
+  function fAskPw(title, sub, cb){
+    fPwCb = cb;
+    $('fPwTitle').textContent = title;
+    $('fPwSub').textContent = sub;
+    $('fPwInput').value = '';
+    $('fPwErr').hidden = true;
+    $('fPwOverlay').className = 'overlay on';
+    setTimeout(function(){ try { $('fPwInput').focus(); } catch(e){} }, 150);
+  }
+
+  function fPwSubmit(){
+    var v = String($('fPwInput').value || '').replace(/\D/g, '');
+    if(v.length !== 4){ fErrPw('숫자 4자리를 넣어 주세요.'); return; }
+    var cb = fPwCb;
+    if(!cb){ $('fPwOverlay').className = 'overlay'; return; }
+    var done = cb(v);
+    if(done === true){
+      $('fPwOverlay').className = 'overlay';
+      fPwCb = null;
+    } else {
+      fErrPw('비밀번호가 맞지 않아요.');
+      $('fPwInput').value = '';
+    }
+  }
+
+  function fRemovePost(post){
+    fCommitFeed(function(doc){
+      var out = [], i, had = false;
+      for(i=0;i<doc.posts.length;i++){
+        if(doc.posts[i].i === post.i) had = true;
+        else out.push(doc.posts[i]);
+      }
+      if(!had) return { sig:null };
+      doc.posts = out;
+      return {
+        sig: 'delpost:' + post.i,
+        check: function(d2){
+          for(var j=0;j<d2.posts.length;j++){ if(d2.posts[j].i === post.i) return false; }
+          return true;
+        }
+      };
+    }, function(err, doc){
+      if(err){ toast('삭제가 안 됐어요. 잠시 후 다시 해 주세요'); return; }
+      storeDel(fCmtKey(post.i), function(){});
+      var wasAdmin = !!(S.forest.th && S.forest.th.fromAdmin);
+      if(doc){
+        var out2 = [], oi;
+        for(oi=0;oi<doc.posts.length;oi++){ if(doc.posts[oi].i !== post.i) out2.push(doc.posts[oi]); }
+        doc.posts = out2;
+      }
+      S.forest.doc = doc;
+      if(S.forest.th && S.forest.th.id === post.i) S.forest.th = null;
+      if(S.view === 'thread'){
+        if(wasAdmin && S.admin){ show('admin'); renderAdmin(); }
+        else { show('forest'); renderForest(); }
+      } else {
+        renderForest();
+      }
+      if(S.admin) renderAdminForest();
+      toast('삭제했어요');
+    });
+  }
+
+  function fRemoveCmt(cmt){
+    var th = S.forest.th;
+    if(!th) return;
+    var postId = th.id;
+    fCommitCmts(postId, function(doc){
+      var out = [], i, had = false;
+      for(i=0;i<doc.cm.length;i++){
+        var c = doc.cm[i];
+        if(c.i === cmt.i || (c.r && c.r === cmt.i)){ had = true; continue; }
+        out.push(c);
+      }
+      if(!had) return { sig:null };
+      doc.cm = out;
+      return {
+        sig: 'delcmt:' + cmt.i,
+        check: function(d2){
+          for(var j=0;j<d2.cm.length;j++){ if(d2.cm[j].i === cmt.i) return false; }
+          return true;
+        }
+      };
+    }, function(err, doc){
+      var th2 = S.forest.th;
+      if(err){ toast('삭제가 안 됐어요. 잠시 후 다시 해 주세요'); return; }
+      if(!th2 || th2.id !== postId) return;
+      var keep = [], ki;
+      for(ki=0;ki<doc.cm.length;ki++){
+        if(doc.cm[ki].i === cmt.i || (doc.cm[ki].r && doc.cm[ki].r === cmt.i)) continue;
+        keep.push(doc.cm[ki]);
+      }
+      doc.cm = keep;
+      th2.cm = doc.cm;
+      var pp2 = fFindPost(postId) || th2.post;
+      if(pp2) pp2.c = doc.cm.length;
+      th2.post = pp2;
+      renderThread();
+      fBumpCount(postId, doc.cm.length);
+      toast('삭제했어요');
+    });
+  }
+
+  function fAskDelPost(post){
+    if(S.admin){ fRemovePost(post); return; }
+    fAskPw('글 삭제하기', '이 글을 올릴 때 정한 4자리 비번을 넣어 주세요.', function(pw){
+      if(!fPwOk4(pw, post)) return false;
+      fRemovePost(post);
+      return true;
+    });
+  }
+
+  function fAskDelCmt(cmt){
+    if(S.admin){ fRemoveCmt(cmt); return; }
+    fAskPw('댓글 삭제하기', '댓글을 달 때 정한 4자리 비번을 넣어 주세요.', function(pw){
+      if(!fPwOk4(pw, cmt)) return false;
+      fRemoveCmt(cmt);
+      return true;
+    });
+  }
+
+  /* ================= 대나무숲 관리자 목록 ================= */
+  function renderAdminForest(){
+    var box = $('admForest');
+    if(!box) return;
+    if(!S.forest.loaded && !S.forest.loading){ fLoadForest(); return; }
+    box.innerHTML = '';
+    var d = S.forest.doc;
+    $('admForestN').textContent = (d ? d.posts.length : 0) + '건';
+    if(!S.forest.loaded){ box.appendChild(fHint('불러오는 중…')); return; }
+    if(!d || !d.posts.length){ box.appendChild(fHint('대나무숲에 올라온 글이 없어요.')); return; }
+    var list = d.posts.slice().sort(function(a, b){ return (b.a || 0) - (a.a || 0); });
+    for(var i=0;i<list.length;i++){
+      var wrap = document.createElement('div');
+      wrap.className = 'aitem';
+      var main = document.createElement('div');
+      main.className = 'amain';
+      var h = document.createElement('div');
+      h.className = 'ah';
+      h.appendChild(document.createTextNode('익명'));
+      var t = document.createElement('i');
+      t.textContent = list[i].a ? fmtTime(list[i].a) : '';
+      h.appendChild(t);
+      var m = document.createElement('div');
+      m.className = 'at2';
+      m.textContent = '하트 ' + (list[i].h || 0) + ' · 댓글 ' + (list[i].c || 0) + ' · ' + fAgo(list[i].a);
+      var b = document.createElement('div');
+      b.className = 'ai';
+      b.textContent = list[i].b;
+      main.appendChild(h); main.appendChild(m); main.appendChild(b);
+      var btns = document.createElement('div');
+      btns.className = 'ab';
+      var v = document.createElement('button');
+      v.type = 'button'; v.textContent = '열기';
+      v.setAttribute('data-fview', list[i].i);
+      var dl = document.createElement('button');
+      dl.type = 'button'; dl.className = 'danger'; dl.textContent = '삭제';
+      dl.setAttribute('data-fdel', list[i].i);
+      btns.appendChild(v); btns.appendChild(dl);
+      wrap.appendChild(main); wrap.appendChild(btns);
+      box.appendChild(wrap);
+    }
+  }
+
+  /* ================= 대나무숲 이벤트 ================= */
+  on($('fPost'), 'click', fSendPost);
+  on($('fBody'), 'keydown', function(ev){ if(ev.keyCode === 13 && (ev.metaKey || ev.ctrlKey)){ ev.preventDefault(); fSendPost(); } });
+  on($('fPw'), 'input', function(){
+    var v = String($('fPw').value || '').replace(/\D/g, '').slice(0, 4);
+    if($('fPw').value !== v) $('fPw').value = v;
+  });
+  on($('fFeed'), 'click', function(ev){
+    var t = ev.target;
+    if(!t || !t.getAttribute) return;
+    var heart = closestAttr(t, 'data-heart');
+    if(heart){ var post = fFindPost(heart); if(post) fToggleHeart(post); return; }
+    var dp = closestAttr(t, 'data-dpost');
+    if(dp){ var p2 = fFindPost(dp); if(p2) fAskDelPost(p2); return; }
+    var th = closestAttr(t, 'data-th');
+    if(th){ openThread(th, false); return; }
+  });
+  on($('thBack'), 'click', function(){
+    var th = S.forest.th;
+    var fromAdmin = th && th.fromAdmin;
+    if(fromAdmin){ show('admin'); S.forest.th = null; if(!S.forest.loaded) fLoadForest(); renderAdmin(); }
+    else { show('forest'); S.forest.th = null; renderForest(); }
+  });
+  on($('thOp'), 'click', function(ev){
+    var t = ev.target;
+    if(!t || !t.getAttribute) return;
+    var heart = closestAttr(t, 'data-heart');
+    if(heart){ var post = fFindPost(heart) || (S.forest.th ? S.forest.th.post : null); if(post) fToggleHeart(post); return; }
+    var dp = closestAttr(t, 'data-dpost');
+    if(dp){ var p2 = fFindPost(dp) || (S.forest.th ? S.forest.th.post : null); if(p2) fAskDelPost(p2); return; }
+  });
+  on($('thCmt'), 'click', function(ev){
+    var t = ev.target;
+    if(!t || !t.getAttribute) return;
+    var d = closestAttr(t, 'data-dcmt');
+    if(d){ var c = fCmtById(d); if(c) fAskDelCmt(c); return; }
+    var r = closestAttr(t, 'data-reply');
+    if(r){ var c2 = fCmtById(r); if(c2 && S.forest.th){ var labels = fLabels(S.forest.th.post, S.forest.th.cm || []); S.forest.th.reply = { id: c2.r || c2.i, label: fLabelOf(S.forest.th.post, c2, labels) }; renderThread(); try { $('thBody').focus(); } catch(e){} } return; }
+  });
+  on($('thReplyCancel'), 'click', function(){ if(S.forest.th){ S.forest.th.reply = null; renderThread(); } });
+  on($('thSend'), 'click', fSendCmt);
+  on($('thPw'), 'input', function(){
+    var v = String($('thPw').value || '').replace(/\D/g, '').slice(0, 4);
+    if($('thPw').value !== v) $('thPw').value = v;
+  });
+  on($('fPwOk'), 'click', fPwSubmit);
+  on($('fPwInput'), 'keydown', function(ev){ if(ev.keyCode === 13){ ev.preventDefault(); fPwSubmit(); } });
+  on($('fPwInput'), 'input', function(){
+    var v = String($('fPwInput').value || '').replace(/\D/g, '').slice(0, 4);
+    if($('fPwInput').value !== v) $('fPwInput').value = v;
+    $('fPwErr').hidden = true;
+  });
+  on($('fPwOverlay'), 'click', function(ev){
+    if(ev.target === $('fPwOverlay')){ $('fPwOverlay').className = 'overlay'; fPwCb = null; }
+  });
+  on($('admForest'), 'click', function(ev){
+    var t = ev.target;
+    if(!t || !t.getAttribute) return;
+    var v = closestAttr(t, 'data-fview');
+    if(v){ openThread(v, true); return; }
+    var d = closestAttr(t, 'data-fdel');
+    if(d){ var p = fFindPost(d); if(p) fRemovePost(p); return; }
+  });
+
   // 시작
   renderRegTags();
   renderAll();
@@ -1938,6 +3000,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   // 다른 탭/앱에 다녀오면 조용히 새로고침
   on(document, 'visibilitychange', function(){
     if(!document.hidden && S.loaded && S.view === 'draw') refresh();
+    if(!document.hidden && S.forest && S.forest.loaded && S.view === 'forest') fLoadForest();
   });
 })();
 </script>
