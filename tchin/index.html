@@ -1122,6 +1122,17 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       fbGet('idx.json', function(err, raw){
         if(err){ cb('net'); return; }
         var doc = docFromIdx(raw, got.n, got.b);
+        if(!doc.entries.length && got.s){
+          /* 색인이 비었는데 명단이 있었다(도장이 있다): 색인 사고로 보고 통째로 받아 되살린다 */
+          fbGet('entries.json', function(e2, full){
+            if(e2){ cb('net'); return; }
+            var d2 = finishDoc(emptyDoc(), full, got.n, got.b);
+            if(d2.entries.length === 0){ cb(null, doc, false); return; }
+            if(got.s !== null) cacheWrite(got.s, d2);
+            cb(null, d2, false);
+          });
+          return;
+        }
         if(got.s !== null) cacheWrite(got.s, doc);
         cb(null, doc, false);
       });
