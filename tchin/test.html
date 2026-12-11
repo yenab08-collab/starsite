@@ -2743,6 +2743,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
         if(doc) S.forest.doc = doc;
         var p3 = fFindPost(post.i) || ((S.forest.th && S.forest.th.id === post.i) ? S.forest.th.post : null);
         if(p3 && target >= 0) p3.h = target;
+        if(S.forest.th && S.forest.th.id === post.i && p3) S.forest.th.post = p3;
       }
       if(S.view === 'forest') renderForest();
       if(S.view === 'thread') renderThread();
