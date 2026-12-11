@@ -986,6 +986,13 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
    * 페이지를 열면 static_meta.json(1KB 남짓)으로 이번 세대 파일 이름을 받고,
    * 색인과 델타만 받아 메모리에서 합친다. 라이브러리 없이 XMLHttpRequest 만 쓴다.
    */
+  function objKeys(o){
+    var out = [], k;
+    if(!o || typeof o !== 'object') return out;
+    for(k in o){ if(o.hasOwnProperty(k)) out.push(k); }
+    return out;
+  }
+
   function httpGet(url, cb){
     var x = new XMLHttpRequest();
     x.open('GET', url, true);
@@ -1064,6 +1071,38 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     return s;
   }
 
+  /* 델타 색인 한 칸 값: {t:[태그]} (태그가 없으면 z:1) */
+  function idxVal(tags){
+    var out = [], v = {}, i, t;
+    if(isArr(tags)){
+      for(i = 0; i < tags.length && out.length < MAX_TAGS; i++){
+        t = String(tags[i] || '').trim().slice(0, 12);
+        if(t && out.indexOf(t) < 0) out.push(t);
+      }
+    }
+    v.t = out;
+    if(!out.length) v.z = 1;
+    return v;
+  }
+
+  function idxTags(v){
+    var out = [], i, t, parts;
+    if(!v || typeof v !== 'object') return out;
+    if(isArr(v.t)){
+      for(i = 0; i < v.t.length && out.length < MAX_TAGS; i++){
+        t = String(v.t[i] || '').trim().slice(0, 12);
+        if(t && out.indexOf(t) < 0) out.push(t);
+      }
+    } else if(typeof v.t === 'string'){
+      parts = v.t.split('|');
+      for(i = 0; i < parts.length && out.length < MAX_TAGS; i++){
+        t = parts[i].trim().slice(0, 12);
+        if(t && out.indexOf(t) < 0) out.push(t);
+      }
+    }
+    return out;
+  }
+
   /* 정적 명단 한 조각(뽑을 때 필요한 소개까지 들어 있다) */
   var BUCK = {}, BWAIT = {};
   function loadBucket(n, cb){
@@ -1116,6 +1155,10 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 
   /* 아이디 한 명의 소개: 델타(새 글·수정) -> 정적 조각 순서로 찾는다 */
   function loadEntryRecord(h, cb){
+    if(ST.didx && !ST.didx[h]){
+      loadBucket(bucketOf(h), function(err0, b0){ cb(err0 || null, (b0 && b0[h]) ? b0[h] : null); });
+      return;
+    }
     loadDeltaShard(DKEY.e[shardOf(h)], function(err, m){
       if(!err && m && m[h]){ cb(null, m[h]); return; }
       loadBucket(bucketOf(h), function(err2, b){
@@ -1241,7 +1284,15 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       DKEY = DEF_D;
       var got = { meta:null, adm:null }, pending = 2, failed = false;
       var list = cacheRead(man.v);
-      function finish(l2){ ST.meta = got.meta || {}; ST.adm = got.adm || {}; cb(null, buildDoc(l2, ST.meta, ST.adm)); }
+      function finish(l2){
+        var k;
+        ST.meta = got.meta || {};
+        ST.adm = got.adm || {};
+        ST.didx = {};
+        var ix = ST.meta.idx || {};
+        for(k in ix){ if(ix.hasOwnProperty(k)) ST.didx[cleanHandle(k)] = 1; }
+        cb(null, buildDoc(l2, ST.meta, ST.adm));
+      }
       function done(){
         pending--;
         if(pending > 0) return;
@@ -1357,6 +1408,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       return doc;
     }, function(back){ return !!(back && back.del && back.del[h]); }, function(err){
       if(err){ cb('net'); return; }
+      if(ST.didx) delete ST.didx[h];
       removeFromDelta(h, function(){ cb(null); });
     });
   }
@@ -1866,6 +1918,8 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       return;
     }
     /* 델타 칸에 이미 들어갔으니 목록을 다시 받지 않고 이 화면에 바로 반영한다 */
+    if(!ST.didx) ST.didx = {};
+    ST.didx[h] = 1;
     if(S.data && isArr(S.data.entries) && entry){
       mergeEntry(entry);
     }
