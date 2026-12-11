@@ -1648,6 +1648,11 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
         S.data.entries.push(entry);
         mine = entry;
       }
+      if(mine && entry && !mine.i){
+        /* 목록(색인)에는 소개가 없으니, 방금 쓴 소개로 결과 카드를 채운다 */
+        mergeEntry(entry);
+        mine = entry;
+      }
       if(!mine){
         if(S.data && S.data.bans && S.data.bans.indexOf(h) >= 0) toast('이 아이디는 등록이 제한됐어요');
         else toast('저장이 안 됐어요. 잠시 후 다시 해주세요');
