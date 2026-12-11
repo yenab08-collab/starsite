@@ -989,24 +989,65 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     return doc;
   }
 
-  /* 전체 읽기: 명단 + 공지 + 차단 */
+  /*
+   * 명단이 커져서(수천 명) 매번 통째로 받으면 무료 전송량을 많이 쓴다.
+   * 저장할 때마다 바뀌는 도장(stamp)만 먼저 확인하고, 도장이 같으면
+   * 이 브라우저에 저장해 둔 명단을 그대로 쓴다.
+   */
+  var CACHE_KEY = 'tchin_doc_v2';
+
+  function cacheRead(){
+    var v = null;
+    try { v = JSON.parse(window.localStorage.getItem(CACHE_KEY) || 'null'); } catch(e){ v = null; }
+    if(!v || typeof v !== 'object') return null;
+    return v;
+  }
+
+  function cacheWrite(stamp, doc){
+    try {
+      window.localStorage.setItem(CACHE_KEY, JSON.stringify({
+        s: stamp, e: doc.entries, n: doc.notice, b: doc.bans
+      }));
+    } catch(e){}
+  }
+
+  function finishDoc(doc, rawEntries, rawNotice, rawBans){
+    var i;
+    doc.entries = readEntries(rawEntries);
+    applyNotice(doc, rawNotice);
+    doc.bans = readBans(rawBans);
+    doc.src = {};
+    for(i=0;i<doc.entries.length;i++){ doc.src[doc.entries[i].h] = doc.entries[i].h; }
+    return doc;
+  }
+
   function loadAll(cb){
-    var got = { e:null, n:null, b:null }, pending = 3, failed = false;
+    var got = { s:null, n:null, b:null }, pending = 3, failed = false;
     function done(){
       pending--;
       if(pending > 0) return;
       if(failed){ cb('net'); return; }
-      var doc = emptyDoc(), i;
-      doc.entries = readEntries(got.e);
-      applyNotice(doc, got.n);
-      doc.bans = readBans(got.b);
-      doc.src = {};
-      for(i=0;i<doc.entries.length;i++){ doc.src[doc.entries[i].h] = doc.entries[i].h; }
-      cb(null, doc, false);
+      var cached = cacheRead();
+      if(cached && got.s !== null && cached.s === got.s && cached.e){
+        cb(null, finishDoc(emptyDoc(), cached.e, got.n || cached.n, got.b), false);
+        return;
+      }
+      fbGet('entries.json', function(err, raw){
+        if(err){ cb('net'); return; }
+        var doc = finishDoc(emptyDoc(), raw, got.n, got.b);
+        if(got.s !== null) cacheWrite(got.s, doc);
+        cb(null, doc, false);
+      });
     }
-    fbGet('entries.json', function(e, v){ if(e) failed = true; got.e = v; done(); });
+    fbGet('stamp.json', function(e, v){ if(e) failed = true; got.s = v; done(); });
     fbGet('notice.json', function(e, v){ if(e) failed = true; got.n = v; done(); });
     fbGet('bans.json', function(e, v){ if(e) failed = true; got.b = v; done(); });
+  }
+
+  /* 명단이 바뀌었다는 도장을 찍는다 (바뀐 뒤에 부른다) */
+  function stampNow(){
+    var n = (new Date()).getTime();
+    fbPut('stamp.json', n, function(){});
   }
 
   /* 공지·차단 고치기: 읽고 -> 고치고 -> 쓰고 -> 다시 읽어 확인 */
@@ -1071,6 +1112,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       if(err){ cb(err); return; }
       fbGet('entries/' + h + '.json', function(err2, raw){
         if(err2){ cb(err2); return; }
+        if(!raw) stampNow();
         cb(null, !raw);
       });
     });
@@ -1416,6 +1458,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
         fbGet('entries/' + h + '.json', function(err3, got){
           if(err3){ afterSave('net', null, h); return; }
           if(!entryOf(got)){ afterSave('net', null, h); return; }
+          stampNow();
           afterSave(null, null, h);
         });
       });
