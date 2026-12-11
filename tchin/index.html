@@ -1394,10 +1394,15 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     return m;
   }
 
-  /* 검색어에 걸린 태그를 인원수 많은 순으로. 같으면 가나다 순. */
+  /* 검색어에 걸린 태그를 인원수 많은 순으로. 같으면 가나다 순.
+   * 앞뒤 공백은 무시한다 ( 한글 입력 중 실수로 붙은 칸 ) */
+  function qTrim(){
+    return String(S.q || '').replace(/^\s+|\s+$/g, '');
+  }
+
   function searchTags(q){
     var m = tagCounts(), out = [], k;
-    q = String(q || '').toLowerCase();
+    q = String(q || '').replace(/^\s+|\s+$/g, '').toLowerCase();
     if(!q) return out;
     for(k in m){
       if(!Object.prototype.hasOwnProperty.call(m, k)) continue;
@@ -1430,7 +1435,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   function renderTagSearch(){
     var res = $('tagSearchRes'), list, m, i, btn, cnt, none;
     res.innerHTML = '';
-    if(!S.q){ res.hidden = true; return; }
+    if(!qTrim()){ res.hidden = true; return; }
     m = tagCounts();
     list = searchTags(S.q);
     if(!list.length){
@@ -1494,7 +1499,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     if(clr) clr.hidden = !S.q;
 
     var sc = $('tagScroll');
-    if(S.q){
+    if(qTrim()){
       /* 검색 중: 커스텀 태그줄 대신 일치 태그를 보여준다 */
       sc.hidden = true;
       renderTagSearch();
