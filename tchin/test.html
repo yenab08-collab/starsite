@@ -2597,6 +2597,10 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       btn.disabled = false;
       btn.textContent = '올리기';
       if(err){ toast('올리지 못했어요. 잠시 후 다시 해 주세요'); return; }
+      /* 확인용 재읽기가 이전 값을 돌려줄 때가 있어, 내 글은 반드시 목록에 넣는다 */
+      var has = false, i;
+      for(i=0;i<doc.posts.length;i++){ if(doc.posts[i].i === post.i) has = true; }
+      if(!has) doc.posts.unshift(post);
       S.forest.doc = doc;
       S.forest.loaded = true;
       bodyEl.value = '';
@@ -2651,7 +2655,13 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       var th2 = S.forest.th;
       if(!th2 || th2.id !== postId) return;
       if(err){ toast('댓글이 달리지 않았어요. 잠시 후 다시 해 주세요'); return; }
+      var got = false, gi;
+      for(gi=0;gi<doc.cm.length;gi++){ if(doc.cm[gi].i === cmt.i) got = true; }
+      if(!got) doc.cm.push(cmt);
       th2.cm = doc.cm;
+      var pp = fFindPost(postId) || th2.post;
+      if(pp) pp.c = doc.cm.length;
+      th2.post = pp;
       th2.loading = false;
       bodyEl.value = '';
       pwEl.value = '';
@@ -2684,10 +2694,13 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       };
     }, function(err, doc){
       if(err || !doc) return;
-      S.forest.doc = doc;
+      if(S.forest.doc){
+        var p0 = fFindPost(postId);
+        if(p0) p0.c = n;
+      }
       if(S.view === 'thread' && S.forest.th){
-        var fresh = fFindPost(S.forest.th.id);
-        if(fresh){ S.forest.th.post = fresh; renderThread(); }
+        S.forest.th.post = fFindPost(postId) || S.forest.th.post;
+        renderThread();
       }
       if(S.view === 'forest') renderForest();
       if(S.admin) renderAdminForest();
@@ -2702,17 +2715,19 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     else hs.splice(idx, 1);
     fHeartSave(hs);
     var delta = on ? 1 : -1;
+    var target = -1;   /* 재시도해도 같은 값으로 맞춰 두 번 더해지지 않게 */
     fCommitFeed(function(doc){
       var p = null, i;
       for(i=0;i<doc.posts.length;i++){ if(doc.posts[i].i === post.i) p = doc.posts[i]; }
       if(!p) return { sig:null };
-      p.h = Math.max(0, (p.h || 0) + delta);
-      var target = p.h;
+      if(target < 0) target = Math.max(0, (p.h || 0) + delta);
+      p.h = target;
+      var want = target;
       return {
-        sig: 'heart:' + post.i + ':' + target,
+        sig: 'heart:' + post.i + ':' + want,
         check: function(d2){
           for(var j=0;j<d2.posts.length;j++){
-            if(d2.posts[j].i === post.i && d2.posts[j].h === target) return true;
+            if(d2.posts[j].i === post.i && d2.posts[j].h === want) return true;
           }
           return false;
         }
@@ -2724,8 +2739,10 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
         if(on && k2 >= 0){ hs2.splice(k2, 1); fHeartSave(hs2); }
         else if(!on && k2 < 0){ hs2.push(post.i); fHeartSave(hs2); }
         toast('공감이 저장되지 않았어요');
-      } else if(doc){
-        S.forest.doc = doc;
+      } else {
+        if(doc) S.forest.doc = doc;
+        var p3 = fFindPost(post.i) || ((S.forest.th && S.forest.th.id === post.i) ? S.forest.th.post : null);
+        if(p3 && target >= 0) p3.h = target;
       }
       if(S.view === 'forest') renderForest();
       if(S.view === 'thread') renderThread();
@@ -2786,6 +2803,11 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       if(err){ toast('삭제가 안 됐어요. 잠시 후 다시 해 주세요'); return; }
       storeDel(fCmtKey(post.i), function(){});
       var wasAdmin = !!(S.forest.th && S.forest.th.fromAdmin);
+      if(doc){
+        var out2 = [], oi;
+        for(oi=0;oi<doc.posts.length;oi++){ if(doc.posts[oi].i !== post.i) out2.push(doc.posts[oi]); }
+        doc.posts = out2;
+      }
       S.forest.doc = doc;
       if(S.forest.th && S.forest.th.id === post.i) S.forest.th = null;
       if(S.view === 'thread'){
@@ -2823,7 +2845,16 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       var th2 = S.forest.th;
       if(err){ toast('삭제가 안 됐어요. 잠시 후 다시 해 주세요'); return; }
       if(!th2 || th2.id !== postId) return;
+      var keep = [], ki;
+      for(ki=0;ki<doc.cm.length;ki++){
+        if(doc.cm[ki].i === cmt.i || (doc.cm[ki].r && doc.cm[ki].r === cmt.i)) continue;
+        keep.push(doc.cm[ki]);
+      }
+      doc.cm = keep;
       th2.cm = doc.cm;
+      var pp2 = fFindPost(postId) || th2.post;
+      if(pp2) pp2.c = doc.cm.length;
+      th2.post = pp2;
       renderThread();
       fBumpCount(postId, doc.cm.length);
       toast('삭제했어요');
