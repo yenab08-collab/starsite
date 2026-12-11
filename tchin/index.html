@@ -658,6 +658,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   /* ================= 설정 ================= */
   var STORE_BASE = 'https://textdb.online/';
   var STORE_KEY  = 'tchin_v1_4f473aea92ad6a4b4eb3';
+  var META_KEY   = STORE_KEY + '_meta';   // 샤드 목록만 담는 별도 칸
   var SHARD_SIZE = 220;          // 샤드 하나에 담는 인원 권장 상한
   var MAX_SHARDS = 12;           // 샤드 최대 개수 (안전장치)
   var ADMIN_HASH = 'e7e6619413177d4e';
@@ -877,33 +878,117 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     return main;
   }
 
+  /*
+   * 샤드 목록은 메인 키에 적는다. 다만 예전 버전 페이지가 열려 있는 브라우저는
+   * 메인 키를 통째로 다시 쓰기 때문에 그 목록을 지워버릴 수 있다.
+   * 그래서 META_KEY 에도 같은 목록을 따로 남기고, 둘 다 비어 있으면
+   * _s1, _s2 … 를 직접 찾아본다. (샤드에 글이 있으면 목록이 없어도 보인다)
+   */
+  function mergeShardKeys(mainShards, regRaw){
+    var keys = [], i, k;
+    for(i=0;i<mainShards.length;i++){
+      k = mainShards[i];
+      if(keys.indexOf(k) < 0) keys.push(k);
+    }
+    if(regRaw && isArr(regRaw.shards)){
+      for(i=0;i<regRaw.shards.length;i++){
+        k = cleanShardKey(regRaw.shards[i]);
+        if(k && keys.indexOf(k) < 0) keys.push(k);
+      }
+    }
+    keys.sort(function(a,b){ return shardIndex(a) - shardIndex(b); });
+    return keys;
+  }
+
   function loadAll(cb){
     storeGet(STORE_KEY, function(err, raw){
       if(err){ cb(err); return; }
       var main = normalizeMain(raw);
-      S.shardMap = {};
-      S.shardMap[STORE_KEY] = main.entries;
-      var keys = main.shards.slice();
-      var pending = keys.length, missed = 0;
-      if(!pending){ cb(null, buildDoc(main), false); return; }
-      function done(){
-        pending--;
-        if(pending === 0) cb(null, buildDoc(main), missed > 0);
-      }
-      function readOne(k, retry){
-        storeGet(k, function(e2, raw2){
-          if(e2){
-            if(!retry){ readOne(k, true); return; }
-            missed++;
-            S.shardMap[k] = null;
+      storeGet(META_KEY, function(eReg, rawReg){
+        var keys = mergeShardKeys(main.shards, eReg ? null : rawReg);
+        main.shards = keys;
+        S.shardMap = {};
+        S.shardMap[STORE_KEY] = main.entries;
+        if(!keys.length){
+          discoverShards(main, function(){ cb(null, buildDoc(main), false); });
+          return;
+        }
+        var pending = keys.length, missed = 0;
+        function done(){
+          pending--;
+          if(pending === 0) cb(null, buildDoc(main), missed > 0);
+        }
+        function readOne(key, retry){
+          storeGet(key, function(e2, raw2){
+            if(e2){
+              if(!retry){ readOne(key, true); return; }
+              missed++;
+              S.shardMap[key] = null;
+              done();
+              return;
+            }
+            S.shardMap[key] = raw2 ? entryList(raw2.entries) : [];
             done();
+          });
+        }
+        for(var i=0;i<keys.length;i++) readOne(keys[i], false);
+      });
+    });
+  }
+
+  /* 메인 키(공지·차단·기존 등록분)와 샤드 목록만 읽어 온다 (등록 직전 확인용) */
+  function loadMeta(cb){
+    storeGet(STORE_KEY, function(err, raw){
+      if(err){ cb(err); return; }
+      var main = normalizeMain(raw);
+      storeGet(META_KEY, function(eReg, rawReg){
+        main.shards = mergeShardKeys(main.shards, eReg ? null : rawReg);
+        cb(null, main);
+      });
+    });
+  }
+
+  /* 목록이 없을 때 _s1, _s2 … 를 차례로 확인해 찾아낸다 */
+  function discoverShards(main, done){
+    var idx = 1;
+    function step(){
+      if(idx > MAX_SHARDS){ done(); return; }
+      var key = STORE_KEY + '_s' + idx;
+      storeGet(key, function(err, raw){
+        if(err || !raw){ done(); return; }
+        main.shards.push(key);
+        S.shardMap[key] = entryList(raw.entries);
+        idx++;
+        step();
+      });
+    }
+    step();
+  }
+
+  /* 샤드 목록 전용 칸에 새 샤드를 등록한다 */
+  function commitRegistry(key, cb, tries){
+    tries = tries || 0;
+    storeGet(META_KEY, function(err, raw){
+      if(err){ cb(err); return; }
+      var list = [], i, k;
+      if(raw && isArr(raw.shards)){
+        for(i=0;i<raw.shards.length;i++){
+          k = cleanShardKey(raw.shards[i]);
+          if(k && list.indexOf(k) < 0) list.push(k);
+        }
+      }
+      if(list.indexOf(key) < 0) list.push(key);
+      storePut(META_KEY, { v:1, shards:list }, function(err2){
+        if(err2){ cb(err2); return; }
+        storeGet(META_KEY, function(err3, raw2){
+          var ok = (!err3 && raw2 && isArr(raw2.shards) && raw2.shards.indexOf(key) >= 0);
+          if(!ok && tries < 2){
+            setTimeout(function(){ commitRegistry(key, cb, tries + 1); }, 800);
             return;
           }
-          S.shardMap[k] = raw2 ? entryList(raw2.entries) : [];
-          done();
+          cb(ok ? null : 'write');
         });
-      }
-      for(var i=0;i<keys.length;i++) readOne(keys[i], false);
+      });
     });
   }
 
@@ -992,30 +1077,35 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 
   /* 아이디가 들어 있는 곳(샤드 키 + 글)을 모두 찾는다 */
   function findEntries(h, cb){
-    storeGet(STORE_KEY, function(err, raw){
+    loadMeta(function(err, main){
       if(err){ cb(err); return; }
-      var main = normalizeMain(raw);
-      var keys = [STORE_KEY].concat(main.shards);
-      var found = [], pending = keys.length;
-      if(!pending){ cb(null, found, main); return; }
-      function done(){ pending--; if(pending === 0) cb(null, found, main); }
-      function readOne(key, retry){
-        storeGet(key, function(e2, raw2){
-          if(e2){
-            if(!retry){ readOne(key, true); return; }
+      function start(){
+        var keys = [STORE_KEY].concat(main.shards);
+        var found = [], pending = keys.length;
+        if(!pending){ cb(null, found, main); return; }
+        function done(){ pending--; if(pending === 0) cb(null, found, main); }
+        function readOne(key, retry){
+          storeGet(key, function(e2, raw2){
+            if(e2){
+              if(!retry){ readOne(key, true); return; }
+              done();
+              return;
+            }
+            var list = raw2 ? entryList(raw2.entries) : [];
+            S.shardMap = S.shardMap || {};
+            S.shardMap[key] = list;
+            for(var j=0;j<list.length;j++){
+              if(list[j].h === h) found.push({ key:key, entry:list[j] });
+            }
             done();
-            return;
-          }
-          var list = raw2 ? entryList(raw2.entries) : [];
-          S.shardMap = S.shardMap || {};
-          S.shardMap[key] = list;
-          for(var j=0;j<list.length;j++){
-            if(list[j].h === h) found.push({ key:key, entry:list[j] });
-          }
-          done();
-        });
+          });
+        }
+        for(var i=0;i<keys.length;i++) readOne(keys[i], false);
       }
-      for(var i=0;i<keys.length;i++) readOne(keys[i], false);
+      if(main.shards.length){ start(); return; }
+      S.shardMap = {};
+      S.shardMap[STORE_KEY] = main.entries;
+      discoverShards(main, start);
     });
   }
 
@@ -1388,9 +1478,8 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       }, function(err, list, res){ afterSave(err, res, h); }, tries);
       return;
     }
-    storeGet(STORE_KEY, function(err, raw){
+    loadMeta(function(err, main){
       if(err){ afterSave('net', null, h); return; }
-      var main = normalizeMain(raw);
       if(main.bans.indexOf(h) >= 0){ afterSave(null, { fail:'banned' }, h); return; }
       var loaded = (S.data && S.data.entries) ? S.data.entries.length : 0;
       if(loaded >= MAX_ENTRIES){ afterSave(null, { fail:'full' }, h); return; }
@@ -1421,15 +1510,9 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   function startNewShard(main, entry, tries){
     if(main.shards.length >= MAX_SHARDS){ afterSave(null, { fail:'full' }, entry.h); return; }
     var key = nextShardKey(main.shards);
-    commitMain(function(doc){
-      if(doc.shards.indexOf(key) < 0) doc.shards.push(key);
-      return {
-        sig: 'shard:' + key,
-        check: function(d2){ return d2.shards.indexOf(key) >= 0; }
-      };
-    }, function(err, doc){
+    commitRegistry(key, function(err){
       if(err){ afterSave(err, null, entry.h); return; }
-      if(!doc || doc.shards.indexOf(key) < 0){ afterSave('apply', null, entry.h); return; }
+      if(main.shards.indexOf(key) < 0) main.shards.push(key);
       appendToShard(key, entry, tries);
     });
   }
