@@ -867,6 +867,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     busy: false,
     regTags: [],
     admin: false,
+    full: null,       // 관리자용 전체 명단(소개 포함), 인증 뒤에만 채운다
     shardMap: null,   // { 저장키: [entry, ...] }
     srcMap: null,     // { 아이디: 그 아이디가 들어 있는 저장키 }
     forest: null      // 대나무숲 상태 { doc, loaded, loading, busy, th }
@@ -987,6 +988,93 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     return doc;
   }
 
+  /* ================= 가벼운 목록 (색인) =================
+   * 첫 화면에 필요한 건 인원수·태그·무작위 선택뿐이라 소개(i)·비번해시(p)·시각(a)은
+   * /tchin/entries 에 그대로 두고, /tchin/idx/{아이디} 에는 {t:[태그]} 만 둔다.
+   * 아이디는 노드 키로 쓰므로 값에 또 담지 않는다.
+   * Firebase 는 빈 배열을 지워 버리므로, 태그가 없는 글은 z:1 을 넣어
+   * 목록에서 사라지지 않게 한다.
+   */
+  function idxVal(tags){
+    var out = [], v = {}, i, t;
+    if(isArr(tags)){
+      for(i=0;i<tags.length && out.length<MAX_TAGS;i++){
+        t = String(tags[i] || '').trim().slice(0,12);
+        if(t && out.indexOf(t) < 0) out.push(t);
+      }
+    }
+    v.t = out;
+    if(!out.length) v.z = 1;
+    return v;
+  }
+
+  function idxTags(v){
+    var out = [], i, t, parts;
+    if(!v || typeof v !== 'object') return out;
+    if(isArr(v.t)){
+      for(i=0;i<v.t.length && out.length<MAX_TAGS;i++){
+        t = String(v.t[i] || '').trim().slice(0,12);
+        if(t && out.indexOf(t) < 0) out.push(t);
+      }
+    } else if(typeof v.t === 'string'){
+      parts = v.t.split('|');
+      for(i=0;i<parts.length && out.length<MAX_TAGS;i++){
+        t = parts[i].trim().slice(0,12);
+        if(t && out.indexOf(t) < 0) out.push(t);
+      }
+    }
+    return out;
+  }
+
+  /* Firebase 는 목록을 {아이디: 값} 으로 돌려준다. 예전 캐시(배열)도 받아 준다. */
+  function readIdx(raw){
+    var out = [], ks, i, k, v, h, full, j;
+    if(isArr(raw)){
+      full = entryList(raw);
+      for(j=0;j<full.length;j++) out.push(full[j]);
+      return out;
+    }
+    ks = objKeys(raw);
+    for(i=0;i<ks.length;i++){
+      k = ks[i];
+      v = raw[k];
+      h = cleanHandle((v && v.h) ? v.h : k);
+      if(!validHandle(h)) continue;
+      out.push({ h:h, t:idxTags(v), i:'', p:'', a:0 });
+    }
+    out.sort(function(a,b){ return a.h < b.h ? -1 : (a.h > b.h ? 1 : 0); });
+    return out;
+  }
+
+  function docFromIdx(rawEntries, rawNotice, rawBans){
+    var doc = emptyDoc();
+    doc.entries = readIdx(rawEntries);
+    applyNotice(doc, rawNotice);
+    doc.bans = readBans(rawBans);
+    doc.src = {};
+    return doc;
+  }
+
+  /* 색인 한 칸 쓰기: 실패하면 한 번 더 시도하고, 그래도 안 되면 넘어간다
+   * (글 자체는 이미 저장됐고, 빠진 색인은 주간 점검이 메운다) */
+  function putIdx(h, tags, cb){
+    fbPut('idx/' + h + '.json', idxVal(tags), function(err){
+      if(!err){ if(cb) cb(null); return; }
+      fbPut('idx/' + h + '.json', idxVal(tags), function(err2){
+        if(cb) cb(err2 || null);
+      });
+    });
+  }
+
+  /* 색인 한 칸 지우기: 삭제는 한 번 더 시도하고, 그래도 남으면 주간 점검에 맡긴다 */
+  function delIdx(h, tries, cb){
+    fbDel('idx/' + h + '.json', function(err){
+      if(!err){ cb(); return; }
+      if(tries >= 2){ cb(); return; }
+      delIdx(h, tries + 1, cb);
+    });
+  }
+
   /*
    * 명단이 커져서(수천 명) 매번 통째로 받으면 무료 전송량을 많이 쓴다.
    * 저장할 때마다 바뀌는 도장(stamp)만 먼저 확인하고, 도장이 같으면
@@ -1027,12 +1115,13 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       if(failed){ cb('net'); return; }
       var cached = cacheRead();
       if(cached && got.s !== null && cached.s === got.s && cached.e){
-        cb(null, finishDoc(emptyDoc(), cached.e, got.n || cached.n, got.b), false);
+        cb(null, docFromIdx(cached.e, got.n || cached.n, got.b), false);
         return;
       }
-      fbGet('entries.json', function(err, raw){
+      /* 명단 전체(entries.json) 대신 색인(idx.json)만 받는다 */
+      fbGet('idx.json', function(err, raw){
         if(err){ cb('net'); return; }
-        var doc = finishDoc(emptyDoc(), raw, got.n, got.b);
+        var doc = docFromIdx(raw, got.n, got.b);
         if(got.s !== null) cacheWrite(got.s, doc);
         cb(null, doc, false);
       });
@@ -1042,10 +1131,39 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     fbGet('bans.json', function(e, v){ if(e) failed = true; got.b = v; done(); });
   }
 
+  /* 관리자용: 소개·시각까지 담은 전체 명단. 관리자로 들어왔을 때만 받는다. */
+  function loadFull(cb){
+    fbGet('entries.json', function(err, raw){
+      if(err){ cb(err); return; }
+      S.full = readEntries(raw);
+      cb(null, S.full);
+    });
+  }
+
+  /* 관리자 화면에 전체 명단이 와 있으니, 색인에서 빠진 글이 있으면 채워 넣는다.
+   * (지우지는 않는다. 글 자체가 남아 있는데 색인만 없을 때를 메우는 것) */
+  function healIdx(){
+    if(!isArr(S.full) || !S.data || !isArr(S.data.entries)) return;
+    var have = {}, miss = [], i, es = S.data.entries;
+    for(i=0;i<es.length;i++) have[es[i].h] = 1;
+    for(i=0;i<S.full.length;i++){ if(!have[S.full[i].h]) miss.push(S.full[i]); }
+    for(i=0;i<miss.length;i++){ fbPut('idx/' + miss[i].h + '.json', idxVal(miss[i].t), function(){}); }
+    if(miss.length) stampNow();
+  }
+
+  function loadAdminFull(){
+    loadFull(function(err){
+      if(!err) healIdx();
+      if(S.admin) renderAdmin();
+    });
+  }
+
   /* 명단이 바뀌었다는 도장을 찍는다 (바뀐 뒤에 부른다) */
-  function stampNow(){
+  function stampNow(cb){
     var n = (new Date()).getTime();
-    fbPut('stamp.json', n, function(){});
+    fbPut('stamp.json', n, function(){
+      if(cb) cb(n);
+    });
   }
 
   /* 공지·차단 고치기: 읽고 -> 고치고 -> 쓰고 -> 다시 읽어 확인 */
@@ -1108,10 +1226,12 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   function removeFromShards(keys, h, cb){
     fbDel('entries/' + h + '.json', function(err){
       if(err){ cb(err); return; }
-      fbGet('entries/' + h + '.json', function(err2, raw){
-        if(err2){ cb(err2); return; }
-        if(!raw) stampNow();
-        cb(null, !raw);
+      delIdx(h, 0, function(){
+        fbGet('entries/' + h + '.json', function(err2, raw){
+          if(err2){ cb(err2); return; }
+          if(!raw){ stampNow(function(){ cb(null, true); }); return; }
+          cb(null, false);
+        });
       });
     });
   }
@@ -1277,7 +1397,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     if(S.admin) renderAdmin();
   }
 
-  function renderResult(entry){
+  function renderResult(entry, loading){
     $('resHandle').textContent = entry.h;
     $('resAv').textContent = (entry.h.charAt(0) || '?');
     $('resLink').href = 'https://x.com/' + entry.h;
@@ -1291,7 +1411,8 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       tags.appendChild(c);
     }
     var intro = $('resIntro');
-    if(entry.i){ intro.textContent = entry.i; intro.className = 'intro'; }
+    if(loading){ intro.textContent = '소개를 불러오는 중…'; intro.className = 'intro empty'; }
+    else if(entry.i){ intro.textContent = entry.i; intro.className = 'intro'; }
     else { intro.textContent = '소개글은 아직 없어요. 프로필에서 만나요!'; intro.className = 'intro empty'; }
     var total = pool().length;
     $('resultMeta').textContent = total + '명 중 한 명 뽑힘 · ' + (S.tag ? S.tag : '전체');
@@ -1308,13 +1429,49 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     deck.className = 'deck shuffle';
     setTimeout(function(){
       deck.className = 'deck';
-      var pick = pickEntry(p);
-      if(!pick){ S.busy = false; return; }
-      S.lastDrawn = pick.h;
-      renderResult(pick);
-      show('result');
-      S.busy = false;
+      drawPick(p, 0);
     }, 520);
+  }
+
+  /* 색인에서 뽑은 한 명의 소개만 /tchin/entries/{아이디}.json 으로 따로 받아 온다 */
+  function drawPick(list, tries){
+    var pick = pickEntry(list);
+    if(!pick){ S.busy = false; refresh(); show('draw'); return; }
+    S.lastDrawn = pick.h;
+    renderResult(pick, true);
+    show('result');
+    fbGet('entries/' + pick.h + '.json', function(err, raw){
+      if(S.lastDrawn !== pick.h) return;
+      var full = entryOf(raw);
+      if(!err && full){
+        S.busy = false;
+        mergeEntry(full);
+        renderResult(full, false);
+        return;
+      }
+      if(!err && !raw && tries < 3){
+        /* 색인에만 남아 있고 글은 이미 지워진 경우: 다음 사람을 뽑는다 */
+        drawPick(withoutEntry(list, pick.h), tries + 1);
+        return;
+      }
+      S.busy = false;
+      if(err) toast('소개를 못 불러왔어요');
+      renderResult(pick, false);
+    });
+  }
+
+  function withoutEntry(list, h){
+    var out = [], i;
+    for(i=0;i<list.length;i++){ if(list[i].h !== h) out.push(list[i]); }
+    return out;
+  }
+
+  function mergeEntry(e){
+    var es = entries(), i;
+    for(i=0;i<es.length;i++){
+      if(es[i].h === e.h){ es[i] = e; return; }
+    }
+    es.push(e);
   }
 
   function pickEntry(p){
@@ -1456,14 +1613,16 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
         fbGet('entries/' + h + '.json', function(err3, got){
           if(err3){ afterSave('net', null, h); return; }
           if(!entryOf(got)){ afterSave('net', null, h); return; }
-          stampNow();
-          afterSave(null, null, h);
+          /* 목록용 색인도 같이 맞춘다 (실패해도 글은 저장된 상태라 다시 시도하고 넘어간다) */
+          putIdx(h, entry.t, function(){
+            stampNow(function(){ afterSave(null, null, h, entry); });
+          });
         });
       });
     });
   }
 
-  function afterSave(err, res, h){
+  function afterSave(err, res, h, entry){
     $('submitBtn').disabled = false;
     $('submitBtn').textContent = '등록하기';
     if(err){ S.busy = false; toast('저장이 안 됐어요. 잠시 후 다시 해주세요'); return; }
@@ -1484,6 +1643,16 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       var mine = null;
       var es = entries();
       for(var i=0;i<es.length;i++){ if(es[i].h === h) mine = es[i]; }
+      if(!mine && entry && S.data && isArr(S.data.entries)){
+        /* 저장·확인까지 끝난 내 글: 목록 반영이 한 박자 늦어도 내 화면은 맞춘다 */
+        S.data.entries.push(entry);
+        mine = entry;
+      }
+      if(mine && entry && !mine.i){
+        /* 목록(색인)에는 소개가 없으니, 방금 쓴 소개로 결과 카드를 채운다 */
+        mergeEntry(entry);
+        mine = entry;
+      }
       if(!mine){
         if(S.data && S.data.bans && S.data.bans.indexOf(h) >= 0) toast('이 아이디는 등록이 제한됐어요');
         else toast('저장이 안 됐어요. 잠시 후 다시 해주세요');
@@ -1555,13 +1724,20 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       $('adminOverlay').className = 'overlay';
       $('adminPw').value = '';
       show('admin');
-      if(!S.loaded) refresh();
-      if(!S.forest.loaded) fLoadForest();
       renderAdmin();
+      if(!S.forest.loaded) fLoadForest();
+      refresh();
+      /* 인증이 끝난 뒤에만 전체 명단(소개 포함)을 받는다 */
+      loadAdminFull();
       toast('관리자로 들어왔어요');
     } else {
       $('adminErr').hidden = false;
     }
+  }
+
+  function adminEntries(){
+    if(isArr(S.full)) return S.full;
+    return entries();
   }
 
   function renderAdmin(){
@@ -1572,7 +1748,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 
     var list = $('adminList');
     list.innerHTML = '';
-    var es = d.entries.slice().sort(function(a,b){ return (b.a||0)-(a.a||0); });
+    var es = adminEntries().slice().sort(function(a,b){ return (b.a||0)-(a.a||0); });
     $('admCount').textContent = es.length + '건';
     if(!es.length){
       var p = document.createElement('p');
@@ -1657,6 +1833,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       removeFromShards(keys, h, function(err2){
         if(err2){ toast('삭제가 안 됐어요'); return; }
         syncAll();
+        loadAdminFull();
         toast('@' + h + ' 글을 삭제했어요');
       });
     });
@@ -1680,6 +1857,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
         }
         removeFromShards(keys, h, function(){
           syncAll();
+          loadAdminFull();
           toast('@' + h + ' 차단했어요');
         });
       });
@@ -1698,6 +1876,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     }, function(err){
       if(err){ toast('해제가 안 됐어요'); return; }
       syncAll();
+      loadAdminFull();
       toast('@' + h + ' 차단을 풀었어요');
     });
   }
