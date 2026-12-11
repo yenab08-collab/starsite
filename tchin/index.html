@@ -801,13 +801,10 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   'use strict';
 
   /* ================= 설정 ================= */
-  var STORE_BASE = 'https://textdb.online/';
-  var STORE_KEY  = 'tchin_v1_4f473aea92ad6a4b4eb3';
-  var META_KEY   = STORE_KEY + '_meta';   // 샤드 목록만 담는 별도 칸
-  var SHARD_SIZE = 220;          // 샤드 하나에 담는 인원 권장 상한
-  var MAX_SHARDS = 12;           // 샤드 최대 개수 (안전장치)
+  var FB_BASE    = 'https://myao-76cc8-default-rtdb.firebaseio.com/tchin/';
+  var STORE_KEY  = 'tchin_v1_4f473aea92ad6a4b4eb3';   // 옛 저장소 이름(기록 호환용, 읽지 않음)
   var ADMIN_HASH = 'e7e6619413177d4e';
-  var MAX_ENTRIES = 2000;
+  var MAX_TAGS = 3;
   var MAX_TAGS = 3;
 
   var TAGS = ['음악','여돌','남돌','보카로·애니','버튜버','게임','그림·연성','웹툰·소설','코디·뷰티','일상','GL/BL','레즈/게이'];
@@ -911,382 +908,212 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     return out;
   }
 
-  function normalizeMain(d){
-    var out = emptyDoc(), i, k;
-    if(!d || typeof d !== 'object') return out;
-    if(d.notice && typeof d.notice === 'object'){
-      out.notice.on = !!d.notice.on;
-      out.notice.text = String(d.notice.text || '').slice(0, 60);
-    }
-    if(isArr(d.bans)){
-      for(i=0;i<d.bans.length;i++){
-        if(typeof d.bans[i] === 'string' && d.bans[i]){
-          k = String(d.bans[i]).toLowerCase();
-          if(out.bans.indexOf(k) < 0) out.bans.push(k);
-        }
-      }
-    }
-    if(isArr(d.shards)){
-      for(i=0;i<d.shards.length;i++){
-        k = cleanShardKey(d.shards[i]);
-        if(k && out.shards.indexOf(k) < 0) out.shards.push(k);
-      }
-    }
-    out.entries = entryList(d.entries);
-    return out;
-  }
-
-  /* ================= 저장소 통신 =================
-   * textdb.online 은 키 하나에 담는 양에 한계가 있고 수시로 지워질 수 있어,
-   * 메인 키에는 공지·차단·샤드 목록과 0번 샤드(기존 등록분)를 두고
-   * 새 등록은 _s1, _s2 … 샤드로 나눠 담는다.
+  /* ================= 저장소 (Firebase Realtime Database REST) =================
+   * 라이브러리 없이 XMLHttpRequest 만 쓴다(구버전 iOS Safari 호환).
+   * 글 한 건을 노드 하나(/entries/{아이디})에 따로 담아, 여러 명이 동시에
+   * 등록해도 서로 덮어쓰지 않는다.
    */
-  function cleanShardKey(k){
-    k = String(k || '');
-    if(!/^[0-9A-Za-z_-]{6,60}$/.test(k)) return '';
-    if(k.indexOf(STORE_KEY) !== 0) return '';
-    if(k === STORE_KEY) return '';
-    return k;
-  }
-
-  function shardIndex(k){
-    var m = /_s(\d+)$/.exec(String(k || ''));
-    return m ? parseInt(m[1], 10) : 0;
-  }
-
-  function nextShardKey(shards){
-    var max = 0, i, ix;
-    for(i=0;i<shards.length;i++){ ix = shardIndex(shards[i]); if(ix > max) max = ix; }
-    return STORE_KEY + '_s' + (max + 1);
-  }
-
-  function storeGet(key, cb){
+  function fbReq(method, path, body, cb){
     var x = new XMLHttpRequest();
-    var url = STORE_BASE + key + '?t=' + (new Date()).getTime();
-    x.open('GET', url, true);
-    x.timeout = 12000;
+    x.open(method, FB_BASE + path, true);
+    x.timeout = 15000;
+    if(body !== null) x.setRequestHeader('Content-Type', 'application/json');
     x.onreadystatechange = function(){
       if(x.readyState !== 4) return;
-      if(x.status !== 200){ cb('net'); return; }
+      if(x.status < 200 || x.status >= 300){ cb('net'); return; }
       var txt = x.responseText || '';
       if(!txt){ cb(null, null); return; }
       var d;
       try { d = JSON.parse(txt); } catch(e){ cb(null, null); return; }
-      if(!d || typeof d !== 'object'){ cb(null, null); return; }
       cb(null, d);
     };
     x.onerror = function(){ cb('net'); };
     x.ontimeout = function(){ cb('net'); };
-    try { x.send(); } catch(e){ cb('net'); }
+    try { x.send(body === null ? null : JSON.stringify(body)); } catch(e){ cb('net'); }
+  }
+  function fbGet(path, cb){ fbReq('GET', path, null, cb); }
+  function fbPut(path, val, cb){ fbReq('PUT', path, val, cb); }
+  function fbDel(path, cb){ fbReq('DELETE', path, null, cb); }
+
+  function objKeys(o){
+    var out = [], k;
+    if(!o || typeof o !== 'object') return out;
+    for(k in o){ if(o.hasOwnProperty(k)) out.push(k); }
+    return out;
   }
 
-  function storePut(key, doc, cb){
-    var x = new XMLHttpRequest();
-    x.open('POST', STORE_BASE + 'update', true);
-    x.timeout = 20000;
-    x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-    x.onreadystatechange = function(){
-      if(x.readyState !== 4) return;
-      if(x.status !== 200){ cb('net'); return; }
-      var ok = false;
-      try { ok = (JSON.parse(x.responseText || '{}').status === 1); } catch(e){ ok = false; }
-      cb(ok ? null : 'write');
-    };
-    x.onerror = function(){ cb('net'); };
-    x.ontimeout = function(){ cb('net'); };
-    var body = 'key=' + enc(key) + '&value=' + enc(JSON.stringify(doc));
-    try { x.send(body); } catch(e){ cb('net'); }
-  }
-
-  /* ================= 읽기 (샤드 합치기) ================= */
-  function buildDoc(main){
-    var keys = [STORE_KEY].concat(main.shards);
-    var out = [], idx = {}, src = {}, i, j, list, e, pos, prev, key;
-    for(i=0;i<keys.length;i++){
-      key = keys[i];
-      list = S.shardMap ? S.shardMap[key] : null;
-      if(!list) continue;
-      for(j=0;j<list.length;j++){
-        e = list[j];
-        pos = idx[e.h];
-        if(pos === undefined){
-          idx[e.h] = out.length;
-          out.push(e);
-          src[e.h] = key;
-        } else {
-          prev = out[pos];
-          if((e.a || 0) >= (prev.a || 0)){ out[pos] = e; src[e.h] = key; }
-        }
-      }
+  /* Firebase 는 목록을 {키: 값} 으로 돌려준다. 예전 배열 형식도 받아 준다. */
+  function readEntries(raw){
+    var out = [], ks, i, e;
+    if(isArr(raw)) return entryList(raw);
+    ks = objKeys(raw);
+    for(i=0;i<ks.length;i++){
+      e = entryOf(raw[ks[i]]);
+      if(e) out.push(e);
     }
-    main.entries = out;
-    main.src = src;
-    return main;
+    out.sort(function(a,b){ return (a.a||0) - (b.a||0); });
+    return out;
+  }
+
+  function readBans(raw){
+    var out = [], ks, i, k;
+    if(isArr(raw)){
+      for(i=0;i<raw.length;i++){
+        k = cleanHandle(raw[i]);
+        if(validHandle(k) && out.indexOf(k) < 0) out.push(k);
+      }
+      return out;
+    }
+    ks = objKeys(raw);
+    for(i=0;i<ks.length;i++){
+      if(!raw[ks[i]]) continue;
+      k = cleanHandle(ks[i]);
+      if(validHandle(k) && out.indexOf(k) < 0) out.push(k);
+    }
+    return out;
+  }
+
+  function bansMap(list){
+    var m = {}, i;
+    for(i=0;i<list.length;i++){ m[list[i]] = 1; }
+    return m;
+  }
+
+  function applyNotice(doc, raw){
+    if(raw && typeof raw === 'object'){
+      doc.notice.on = !!raw.on;
+      doc.notice.text = String(raw.text || '').slice(0, 60);
+    }
+    return doc;
   }
 
   /*
-   * 샤드 목록은 메인 키에 적는다. 다만 예전 버전 페이지가 열려 있는 브라우저는
-   * 메인 키를 통째로 다시 쓰기 때문에 그 목록을 지워버릴 수 있다.
-   * 그래서 META_KEY 에도 같은 목록을 따로 남기고, 둘 다 비어 있으면
-   * _s1, _s2 … 를 직접 찾아본다. (샤드에 글이 있으면 목록이 없어도 보인다)
+   * 명단이 커져서(수천 명) 매번 통째로 받으면 무료 전송량을 많이 쓴다.
+   * 저장할 때마다 바뀌는 도장(stamp)만 먼저 확인하고, 도장이 같으면
+   * 이 브라우저에 저장해 둔 명단을 그대로 쓴다.
    */
-  function mergeShardKeys(mainShards, regRaw){
-    var keys = [], i, k;
-    for(i=0;i<mainShards.length;i++){
-      k = mainShards[i];
-      if(keys.indexOf(k) < 0) keys.push(k);
-    }
-    if(regRaw && isArr(regRaw.shards)){
-      for(i=0;i<regRaw.shards.length;i++){
-        k = cleanShardKey(regRaw.shards[i]);
-        if(k && keys.indexOf(k) < 0) keys.push(k);
-      }
-    }
-    keys.sort(function(a,b){ return shardIndex(a) - shardIndex(b); });
-    return keys;
+  var CACHE_KEY = 'tchin_doc_v2';
+
+  function cacheRead(){
+    var v = null;
+    try { v = JSON.parse(window.localStorage.getItem(CACHE_KEY) || 'null'); } catch(e){ v = null; }
+    if(!v || typeof v !== 'object') return null;
+    return v;
+  }
+
+  function cacheWrite(stamp, doc){
+    try {
+      window.localStorage.setItem(CACHE_KEY, JSON.stringify({
+        s: stamp, e: doc.entries, n: doc.notice, b: doc.bans
+      }));
+    } catch(e){}
+  }
+
+  function finishDoc(doc, rawEntries, rawNotice, rawBans){
+    var i;
+    doc.entries = readEntries(rawEntries);
+    applyNotice(doc, rawNotice);
+    doc.bans = readBans(rawBans);
+    doc.src = {};
+    for(i=0;i<doc.entries.length;i++){ doc.src[doc.entries[i].h] = doc.entries[i].h; }
+    return doc;
   }
 
   function loadAll(cb){
-    storeGet(STORE_KEY, function(err, raw){
-      if(err){ cb(err); return; }
-      var main = normalizeMain(raw);
-      storeGet(META_KEY, function(eReg, rawReg){
-        var keys = mergeShardKeys(main.shards, eReg ? null : rawReg);
-        main.shards = keys;
-        S.shardMap = {};
-        S.shardMap[STORE_KEY] = main.entries;
-        if(!keys.length){
-          discoverShards(main, function(){ cb(null, buildDoc(main), false); });
-          return;
-        }
-        var pending = keys.length, missed = 0;
-        function done(){
-          pending--;
-          if(pending === 0) cb(null, buildDoc(main), missed > 0);
-        }
-        function readOne(key, retry){
-          storeGet(key, function(e2, raw2){
-            if(e2){
-              if(!retry){ readOne(key, true); return; }
-              missed++;
-              S.shardMap[key] = null;
-              done();
-              return;
-            }
-            S.shardMap[key] = raw2 ? entryList(raw2.entries) : [];
-            done();
-          });
-        }
-        for(var i=0;i<keys.length;i++) readOne(keys[i], false);
-      });
-    });
-  }
-
-  /* 메인 키(공지·차단·기존 등록분)와 샤드 목록만 읽어 온다 (등록 직전 확인용) */
-  function loadMeta(cb){
-    storeGet(STORE_KEY, function(err, raw){
-      if(err){ cb(err); return; }
-      var main = normalizeMain(raw);
-      storeGet(META_KEY, function(eReg, rawReg){
-        main.shards = mergeShardKeys(main.shards, eReg ? null : rawReg);
-        cb(null, main);
-      });
-    });
-  }
-
-  /* 목록이 없을 때 _s1, _s2 … 를 차례로 확인해 찾아낸다 */
-  function discoverShards(main, done){
-    var idx = 1;
-    function step(){
-      if(idx > MAX_SHARDS){ done(); return; }
-      var key = STORE_KEY + '_s' + idx;
-      storeGet(key, function(err, raw){
-        if(err || !raw){ done(); return; }
-        main.shards.push(key);
-        S.shardMap[key] = entryList(raw.entries);
-        idx++;
-        step();
-      });
-    }
-    step();
-  }
-
-  /* 샤드 목록 전용 칸에 새 샤드를 등록한다 */
-  function commitRegistry(key, cb, tries){
-    tries = tries || 0;
-    storeGet(META_KEY, function(err, raw){
-      if(err){ cb(err); return; }
-      var list = [], i, k;
-      if(raw && isArr(raw.shards)){
-        for(i=0;i<raw.shards.length;i++){
-          k = cleanShardKey(raw.shards[i]);
-          if(k && list.indexOf(k) < 0) list.push(k);
-        }
-      }
-      if(list.indexOf(key) < 0) list.push(key);
-      storePut(META_KEY, { v:1, shards:list }, function(err2){
-        if(err2){ cb(err2); return; }
-        storeGet(META_KEY, function(err3, raw2){
-          var ok = (!err3 && raw2 && isArr(raw2.shards) && raw2.shards.indexOf(key) >= 0);
-          if(!ok && tries < 2){
-            setTimeout(function(){ commitRegistry(key, cb, tries + 1); }, 800);
-            return;
-          }
-          cb(ok ? null : 'write');
-        });
-      });
-    });
-  }
-
-  /*
-   * 읽고 → 고치고 → 쓰고 → 다시 읽어 확인.
-   * 다른 사람이 동시에 등록해도 서로 덮어쓰지 않도록 2번까지 재시도한다.
-   * 확인할 때는 내가 읽었던 다른 사람들 글이 그대로 남았는지도 본다.
-   */
-  function commitShard(key, apply, cb, tries){
-    tries = tries || 0;
-    storeGet(key, function(err, raw){
-      if(err){ cb(err); return; }
-      var before = raw ? entryList(raw.entries) : [];
-      var keep = {}, i;
-      for(i=0;i<before.length;i++){ keep[before[i].h] = 1; }
-      var res = null;
-      try { res = apply(before); } catch(e){ cb('apply'); return; }
-      if(!res || !res.sig){
-        S.shardMap = S.shardMap || {};
-        S.shardMap[key] = before;
-        cb(null, before, res);
+    var got = { s:null, n:null, b:null }, pending = 3, failed = false;
+    function done(){
+      pending--;
+      if(pending > 0) return;
+      if(failed){ cb('net'); return; }
+      var cached = cacheRead();
+      if(cached && got.s !== null && cached.s === got.s && cached.e){
+        cb(null, finishDoc(emptyDoc(), cached.e, got.n || cached.n, got.b), false);
         return;
       }
-      storePut(key, { v:1, entries: before }, function(err2){
-        if(err2){ cb(err2); return; }
-        storeGet(key, function(err3, raw2){
-          var after = err3 ? null : (raw2 ? entryList(raw2.entries) : []);
-          var ok = true, j, h;
-          if(after){
-            var mine = {};
-            for(j=0;j<after.length;j++){ mine[after[j].h] = 1; }
-            for(h in keep){
-              if(!keep.hasOwnProperty(h)) continue;
-              if(res.drop && h === res.drop) continue;
-              if(!mine[h]) ok = false;
-            }
-            if(ok && res.check){ try { ok = !!res.check(after); } catch(e){ ok = true; } }
-          }
-          if(!ok && tries < 2){
-            setTimeout(function(){ commitShard(key, apply, cb, tries + 1); }, 800);
-            return;
-          }
-          S.shardMap = S.shardMap || {};
-          S.shardMap[key] = after || before;
-          cb(null, after || before, res);
-        });
+      fbGet('entries.json', function(err, raw){
+        if(err){ cb('net'); return; }
+        var doc = finishDoc(emptyDoc(), raw, got.n, got.b);
+        if(got.s !== null) cacheWrite(got.s, doc);
+        cb(null, doc, false);
       });
-    });
+    }
+    fbGet('stamp.json', function(e, v){ if(e) failed = true; got.s = v; done(); });
+    fbGet('notice.json', function(e, v){ if(e) failed = true; got.n = v; done(); });
+    fbGet('bans.json', function(e, v){ if(e) failed = true; got.b = v; done(); });
   }
 
-  /* 메인 키(공지·차단·샤드 목록 + 0번 샤드) 고치기 */
+  /* 명단이 바뀌었다는 도장을 찍는다 (바뀐 뒤에 부른다) */
+  function stampNow(){
+    var n = (new Date()).getTime();
+    fbPut('stamp.json', n, function(){});
+  }
+
+  /* 공지·차단 고치기: 읽고 -> 고치고 -> 쓰고 -> 다시 읽어 확인 */
   function commitMain(apply, cb, tries){
     tries = tries || 0;
-    storeGet(STORE_KEY, function(err, raw){
-      if(err){ cb(err); return; }
-      var doc = normalizeMain(raw);
-      var keep = {}, i;
-      for(i=0;i<doc.entries.length;i++){ keep[doc.entries[i].h] = 1; }
+    var got = { n:null, b:null }, pending = 2, failed = false;
+    function step(){
+      pending--;
+      if(pending > 0) return;
+      if(failed){ cb('net'); return; }
+      var doc = emptyDoc();
+      applyNotice(doc, got.n);
+      doc.bans = readBans(got.b);
       var res = null;
       try { res = apply(doc); } catch(e){ cb('apply'); return; }
       if(!res || !res.sig){ cb(null, doc, res); return; }
-      var payload = { v:1, notice:doc.notice, bans:doc.bans, shards:doc.shards, entries:doc.entries };
-      storePut(STORE_KEY, payload, function(err2){
-        if(err2){ cb(err2); return; }
-        storeGet(STORE_KEY, function(err3, raw2){
-          if(err3){ cb(null, doc, res); return; }
-          var doc2 = normalizeMain(raw2);
-          var ok = true, j, h, mine = {};
-          for(j=0;j<doc2.entries.length;j++){ mine[doc2.entries[j].h] = 1; }
-          for(h in keep){
-            if(!keep.hasOwnProperty(h)) continue;
-            if(!mine[h]) ok = false;
-          }
-          if(ok && res.check){ try { ok = !!res.check(doc2); } catch(e){ ok = true; } }
+      var p2 = 2, failed2 = false;
+      function done2(){
+        p2--;
+        if(p2 > 0) return;
+        if(failed2){ cb('net'); return; }
+        verify();
+      }
+      function verify(){
+        var g2 = { n:null, b:null }, p3 = 2, failed3 = false;
+        function done3(){
+          p3--;
+          if(p3 > 0) return;
+          if(failed3){ cb('net'); return; }
+          var d2 = emptyDoc(), ok = true;
+          applyNotice(d2, g2.n);
+          d2.bans = readBans(g2.b);
+          if(res.check){ try { ok = !!res.check(d2); } catch(e){ ok = true; } }
           if(!ok && tries < 2){
-            setTimeout(function(){ commitMain(apply, cb, tries + 1); }, 800);
+            setTimeout(function(){ commitMain(apply, cb, tries + 1); }, 700);
             return;
           }
-          S.shardMap = S.shardMap || {};
-          S.shardMap[STORE_KEY] = doc2.entries;
-          cb(null, doc2, res);
-        });
-      });
-    });
-  }
-
-  /* 아이디가 들어 있는 곳(샤드 키 + 글)을 모두 찾는다 */
-  function findEntries(h, cb){
-    loadMeta(function(err, main){
-      if(err){ cb(err); return; }
-      function start(){
-        var keys = [STORE_KEY].concat(main.shards);
-        var found = [], pending = keys.length;
-        if(!pending){ cb(null, found, main); return; }
-        function done(){ pending--; if(pending === 0) cb(null, found, main); }
-        function readOne(key, retry){
-          storeGet(key, function(e2, raw2){
-            if(e2){
-              if(!retry){ readOne(key, true); return; }
-              done();
-              return;
-            }
-            var list = raw2 ? entryList(raw2.entries) : [];
-            S.shardMap = S.shardMap || {};
-            S.shardMap[key] = list;
-            for(var j=0;j<list.length;j++){
-              if(list[j].h === h) found.push({ key:key, entry:list[j] });
-            }
-            done();
-          });
+          cb(null, d2, res);
         }
-        for(var i=0;i<keys.length;i++) readOne(keys[i], false);
+        fbGet('notice.json', function(e, v){ if(e) failed3 = true; g2.n = v; done3(); });
+        fbGet('bans.json', function(e, v){ if(e) failed3 = true; g2.b = v; done3(); });
       }
-      if(main.shards.length){ start(); return; }
-      S.shardMap = {};
-      S.shardMap[STORE_KEY] = main.entries;
-      discoverShards(main, start);
+      fbPut('notice.json', { on: !!doc.notice.on, text: String(doc.notice.text || '') }, function(e){ if(e) failed2 = true; done2(); });
+      fbPut('bans.json', bansMap(doc.bans), function(e){ if(e) failed2 = true; done2(); });
+    }
+    fbGet('notice.json', function(e, v){ if(e) failed = true; got.n = v; step(); });
+    fbGet('bans.json', function(e, v){ if(e) failed = true; got.b = v; step(); });
+  }
+
+  /* 아이디가 들어 있는 곳 찾기 (아이디 하나가 노드 하나) */
+  function findEntries(h, cb){
+    fbGet('entries/' + h + '.json', function(err, raw){
+      if(err){ cb(err); return; }
+      var out = [], e = entryOf(raw);
+      if(e) out.push({ key:h, entry:e });
+      cb(null, out);
     });
   }
 
-  /* 고른 샤드들에서 아이디 글을 지운다 */
   function removeFromShards(keys, h, cb){
-    var i = 0, removed = false;
-    function step(){
-      if(i >= keys.length){ cb(null, removed); return; }
-      var key = keys[i];
-      i++;
-      commitShard(key, function(list){
-        var out = [], gone = false, j;
-        for(j=0;j<list.length;j++){
-          if(list[j].h === h){ gone = true; }
-          else { out.push(list[j]); }
-        }
-        if(!gone) return { sig:null };
-        removed = true;
-        list.length = 0;
-        for(j=0;j<out.length;j++) list.push(out[j]);
-        return {
-          sig: 'del:' + key + ':' + h,
-          drop: h,
-          check: function(l2){
-            for(var k=0;k<l2.length;k++){ if(l2[k].h === h) return false; }
-            return true;
-          }
-        };
-      }, function(err){
-        if(err){ cb(err); return; }
-        step();
+    fbDel('entries/' + h + '.json', function(err){
+      if(err){ cb(err); return; }
+      fbGet('entries/' + h + '.json', function(err2, raw){
+        if(err2){ cb(err2); return; }
+        if(!raw) stampNow();
+        cb(null, !raw);
       });
-    }
-    if(!keys.length){ cb(null, false); return; }
-    step();
+    });
   }
 
   function syncAll(){
@@ -1616,58 +1443,23 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   }
 
   /*
-   * 이미 올린 아이디면 그 글이 들어 있는 샤드만 고치고,
-   * 새 아이디면 마지막 샤드에 빈자리가 있는지 보고 없으면 새 샤드를 연다.
+   * 등록/수정: 아이디 하나가 노드 하나라 여러 명이 동시에 등록해도
+   * 서로의 글을 덮어쓰지 않는다. 등록 제한 인원은 두지 않는다.
    */
   function saveEntry(entry, tries){
     var h = entry.h;
-    var known = (S.srcMap && S.srcMap[h]) ? S.srcMap[h] : '';
-    if(known){
-      commitShard(known, function(list){
-        editInList(list, entry);
-        return {
-          sig: 'edit:' + known + ':' + h,
-          check: function(l2){ return hasHandle(l2, h); }
-        };
-      }, function(err, list, res){ afterSave(err, res, h); }, tries);
-      return;
-    }
-    loadMeta(function(err, main){
+    fbGet('bans.json', function(err, raw){
       if(err){ afterSave('net', null, h); return; }
-      if(main.bans.indexOf(h) >= 0){ afterSave(null, { fail:'banned' }, h); return; }
-      var loaded = (S.data && S.data.entries) ? S.data.entries.length : 0;
-      if(loaded >= MAX_ENTRIES){ afterSave(null, { fail:'full' }, h); return; }
-      var last = main.shards.length ? main.shards[main.shards.length - 1] : '';
-      if(!last){ startNewShard(main, entry, tries); return; }
-      storeGet(last, function(err2, raw2){
+      if(readBans(raw).indexOf(h) >= 0){ afterSave(null, { fail:'banned' }, h); return; }
+      fbPut('entries/' + h + '.json', entry, function(err2){
         if(err2){ afterSave('net', null, h); return; }
-        var list = raw2 ? entryList(raw2.entries) : [];
-        if(list.length >= SHARD_SIZE && !hasHandle(list, h)){
-          startNewShard(main, entry, tries);
-          return;
-        }
-        appendToShard(last, entry, tries);
+        fbGet('entries/' + h + '.json', function(err3, got){
+          if(err3){ afterSave('net', null, h); return; }
+          if(!entryOf(got)){ afterSave('net', null, h); return; }
+          stampNow();
+          afterSave(null, null, h);
+        });
       });
-    });
-  }
-
-  function appendToShard(key, entry, tries){
-    commitShard(key, function(list){
-      editInList(list, entry);
-      return {
-        sig: 'add:' + key + ':' + entry.h,
-        check: function(l2){ return hasHandle(l2, entry.h); }
-      };
-    }, function(err, list, res){ afterSave(err, res, entry.h); }, tries);
-  }
-
-  function startNewShard(main, entry, tries){
-    if(main.shards.length >= MAX_SHARDS){ afterSave(null, { fail:'full' }, entry.h); return; }
-    var key = nextShardKey(main.shards);
-    commitRegistry(key, function(err){
-      if(err){ afterSave(err, null, entry.h); return; }
-      if(main.shards.indexOf(key) < 0) main.shards.push(key);
-      appendToShard(key, entry, tries);
     });
   }
 
@@ -2089,8 +1881,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
    * 글 안의 '익명 N' 구분은 이 브라우저에만 있는 무작위 토큰과 글 ID를
    * 섞은 단방향 해시로만 만들고, 다른 글로는 이어지지 않는다.
    */
-  var FKEY = 'tchin_forest_v1_4f473aea92ad6a4b4eb3';
-  var FMAX_POSTS = 60;
+  var FPATH = 'forest/';
   var FMAX_CMT = 80;
   var FBODY_MAX = 300;
   var FCMT_MAX = 200;
@@ -2192,15 +1983,24 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     };
   }
 
+  /* Firebase 는 글 목록을 {글ID: 글} 로 돌려준다. 예전 배열 형식도 받아 준다. */
   function fDocOf(raw){
-    var d = { v:1, posts:[] }, i, p;
+    var d = { v:1, posts:[] }, i, ks, p;
     if(!raw || typeof raw !== 'object') return d;
-    if(isArr(raw.posts)){
-      for(i=0;i<raw.posts.length && d.posts.length <= FMAX_POSTS;i++){
-        p = fPostOf(raw.posts[i]);
-        if(p) d.posts.push(p);
-      }
+    if(isArr(raw)){
+      for(i=0;i<raw.length;i++){ p = fPostOf(raw[i]); if(p) d.posts.push(p); }
+      return d;
     }
+    if(isArr(raw.posts)){
+      for(i=0;i<raw.posts.length;i++){ p = fPostOf(raw.posts[i]); if(p) d.posts.push(p); }
+      return d;
+    }
+    ks = objKeys(raw);
+    for(i=0;i<ks.length;i++){
+      p = fPostOf(raw[ks[i]]);
+      if(p) d.posts.push(p);
+    }
+    d.posts.sort(function(a,b){ return (a.a||0) - (b.a||0); });
     return d;
   }
 
@@ -2222,103 +2022,74 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   }
 
   function fCmtDocOf(raw){
-    var d = { v:1, i:'', cm:[] }, i, c;
+    var d = { v:1, i:'', cm:[] }, i, c, ks;
     if(!raw || typeof raw !== 'object') return d;
+    if(isArr(raw)){
+      for(i=0;i<raw.length;i++){ c = fCmtOf(raw[i]); if(c) d.cm.push(c); }
+      return d;
+    }
     d.i = cleanFid(raw.i);
     if(isArr(raw.cm)){
-      for(i=0;i<raw.cm.length && d.cm.length <= FMAX_CMT;i++){
-        c = fCmtOf(raw.cm[i]);
-        if(c) d.cm.push(c);
-      }
+      for(i=0;i<raw.cm.length;i++){ c = fCmtOf(raw.cm[i]); if(c) d.cm.push(c); }
+      return d;
     }
+    ks = objKeys(raw);
+    for(i=0;i<ks.length;i++){
+      c = fCmtOf(raw[ks[i]]);
+      if(c) d.cm.push(c);
+    }
+    d.cm.sort(function(a,b){ return (a.a||0) - (b.a||0); });
     return d;
   }
 
-  function storeDel(key, cb){
-    var x = new XMLHttpRequest();
-    x.open('POST', STORE_BASE + 'update', true);
-    x.timeout = 20000;
-    x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-    x.onreadystatechange = function(){
-      if(x.readyState !== 4) return;
-      cb(x.status === 200 ? null : 'net');
-    };
-    x.onerror = function(){ cb('net'); };
-    x.ontimeout = function(){ cb('net'); };
-    try { x.send('key=' + enc(key) + '&value='); } catch(e){ cb('net'); }
-  }
-
-  function fCmtKey(postId){ return FKEY + '_p' + postId; }
+  function fCmtKey(postId){ return FPATH + 'comments/' + postId + '.json'; }
 
   function fGetFeed(cb){
-    storeGet(FKEY, function(err, raw){
+    fbGet(FPATH + 'posts.json', function(err, raw){
       if(err){ cb(err); return; }
       cb(null, fDocOf(raw));
     });
   }
 
-  function fPutFeed(doc, cb){
-    storePut(FKEY, { v:1, posts:doc.posts }, cb);
-  }
-
-  /* 읽고 → 고치고 → 쓰고 → 다시 읽어 내 변경이 남았는지 확인, 실패하면 재시도 */
-  function fCommitFeed(apply, cb, tries){
-    tries = tries || 0;
-    fGetFeed(function(err, doc){
-      if(err){ cb(err); return; }
-      var res;
-      try { res = apply(doc); } catch(e){ cb('apply'); return; }
-      if(!res || !res.sig){ cb(null, doc, res); return; }
-      if(doc.posts.length > FMAX_POSTS) doc.posts = doc.posts.slice(0, FMAX_POSTS);
-      fPutFeed(doc, function(err2){
-        if(err2){ cb(err2); return; }
-        fGetFeed(function(err3, doc2){
-          if(err3){ cb(null, doc, res); return; }
-          var ok = true;
-          if(res.check){ try { ok = !!res.check(doc2); } catch(e){ ok = true; } }
-          if(!ok && tries < 2){
-            setTimeout(function(){ fCommitFeed(apply, cb, tries + 1); }, 700);
-            return;
-          }
-          cb(null, doc2 || doc, res);
-        });
-      });
-    });
-  }
-
   function fGetCmts(postId, cb){
-    storeGet(fCmtKey(postId), function(err, raw){
+    fbGet(fCmtKey(postId), function(err, raw){
       if(err){ cb(err); return; }
       cb(null, fCmtDocOf(raw));
     });
   }
 
-  function fCommitCmts(postId, apply, cb, tries){
-    tries = tries || 0;
-    var key = fCmtKey(postId);
-    storeGet(key, function(err, raw){
+  /* 글 하나 = 노드 하나. 통째로 PUT 해서 다른 사람 글을 건드리지 않는다. */
+  function fPutPost(post, cb){
+    fbPut(FPATH + 'posts/' + post.i + '.json', post, cb);
+  }
+
+  function fDelPost(id, cb){
+    fbDel(FPATH + 'posts/' + id + '.json', function(err){
       if(err){ cb(err); return; }
-      var doc = fCmtDocOf(raw);
-      doc.i = postId;
-      var res;
-      try { res = apply(doc); } catch(e){ cb('apply'); return; }
-      if(!res || !res.sig){ cb(null, doc, res); return; }
-      if(doc.cm.length > FMAX_CMT) doc.cm = doc.cm.slice(0, FMAX_CMT);
-      storePut(key, { v:1, i:postId, cm:doc.cm }, function(err2){
-        if(err2){ cb(err2); return; }
-        storeGet(key, function(err3, raw2){
-          if(err3){ cb(null, doc, res); return; }
-          var d2 = fCmtDocOf(raw2);
-          var ok = true;
-          if(res.check){ try { ok = !!res.check(d2); } catch(e){ ok = true; } }
-          if(!ok && tries < 2){
-            setTimeout(function(){ fCommitCmts(postId, apply, cb, tries + 1); }, 700);
-            return;
-          }
-          cb(null, d2, res);
-        });
-      });
+      fbDel(fCmtKey(id), function(){ cb(null); });
     });
+  }
+
+  function fPutCmt(postId, cmt, cb){
+    fbPut(FPATH + 'comments/' + postId + '/' + cmt.i + '.json', cmt, cb);
+  }
+
+  function fDelCmt(postId, cmtId, cb){
+    fbDel(FPATH + 'comments/' + postId + '/' + cmtId + '.json', cb);
+  }
+
+  function fSetNum(postId, field, n, cb){
+    fbPut(FPATH + 'posts/' + postId + '/' + field + '.json', n, cb);
+  }
+
+  function fHeartRevert(post, on){
+    var hs2 = fHearts();
+    var k2 = hs2.indexOf(post.i);
+    if(on && k2 >= 0){ hs2.splice(k2, 1); fHeartSave(hs2); }
+    else if(!on && k2 < 0){ hs2.push(post.i); fHeartSave(hs2); }
+    toast('공감이 저장되지 않았어요');
+    if(S.view === 'forest') renderForest();
+    if(S.view === 'thread') renderThread();
   }
 
   /* ================= 대나무숲 상태 ================= */
@@ -2581,26 +2352,15 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     var btn = $('fPost');
     btn.disabled = true;
     btn.textContent = '올리는 중…';
-    fCommitFeed(function(doc){
-      var out = [post], i;
-      for(i=0;i<doc.posts.length;i++){ if(doc.posts[i].i !== post.i) out.push(doc.posts[i]); }
-      doc.posts = out;
-      return {
-        sig: 'post:' + post.i,
-        check: function(d2){
-          for(var j=0;j<d2.posts.length;j++){ if(d2.posts[j].i === post.i) return true; }
-          return false;
-        }
-      };
-    }, function(err, doc){
+    fPutPost(post, function(err){
       S.forest.busy = false;
       btn.disabled = false;
       btn.textContent = '올리기';
       if(err){ toast('올리지 못했어요. 잠시 후 다시 해 주세요'); return; }
-      /* 확인용 재읽기가 이전 값을 돌려줄 때가 있어, 내 글은 반드시 목록에 넣는다 */
-      var has = false, i;
-      for(i=0;i<doc.posts.length;i++){ if(doc.posts[i].i === post.i) has = true; }
-      if(!has) doc.posts.unshift(post);
+      var doc = S.forest.doc || { v:1, posts:[] };
+      var out = [post], i;
+      for(i=0;i<doc.posts.length;i++){ if(doc.posts[i].i !== post.i) out.push(doc.posts[i]); }
+      doc.posts = out;
       S.forest.doc = doc;
       S.forest.loaded = true;
       bodyEl.value = '';
@@ -2636,64 +2396,39 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     var btn = $('thSend');
     btn.disabled = true;
     btn.textContent = '달리는 중…';
-    fCommitCmts(postId, function(doc){
-      var out = [], i;
-      for(i=0;i<doc.cm.length;i++){ if(doc.cm[i].i !== cmt.i) out.push(doc.cm[i]); }
-      out.push(cmt);
-      doc.cm = out;
-      return {
-        sig: 'cmt:' + cmt.i,
-        check: function(d2){
-          for(var j=0;j<d2.cm.length;j++){ if(d2.cm[j].i === cmt.i) return true; }
-          return false;
-        }
-      };
-    }, function(err, doc){
+    fPutCmt(postId, cmt, function(err){
       S.forest.busy = false;
       btn.disabled = false;
       btn.textContent = '달기';
       var th2 = S.forest.th;
       if(!th2 || th2.id !== postId) return;
       if(err){ toast('댓글이 달리지 않았어요. 잠시 후 다시 해 주세요'); return; }
-      var got = false, gi;
-      for(gi=0;gi<doc.cm.length;gi++){ if(doc.cm[gi].i === cmt.i) got = true; }
-      if(!got) doc.cm.push(cmt);
-      th2.cm = doc.cm;
+      var list = th2.cm ? th2.cm.slice() : [];
+      var out = [], i, j, c;
+      for(i=0;i<list.length;i++){ if(list[i].i !== cmt.i) out.push(list[i]); }
+      out.push(cmt);
+      for(i=1;i<out.length;i++){
+        c = out[i]; j = i - 1;
+        while(j >= 0 && (out[j].a || 0) > (c.a || 0)){ out[j+1] = out[j]; j--; }
+        out[j+1] = c;
+      }
+      th2.cm = out;
       var pp = fFindPost(postId) || th2.post;
-      if(pp) pp.c = doc.cm.length;
+      if(pp) pp.c = out.length;
       th2.post = pp;
       th2.loading = false;
       bodyEl.value = '';
       pwEl.value = '';
       th2.reply = null;
       renderThread();
-      fBumpCount(postId, doc.cm.length);
+      fBumpCount(postId, out.length);
       toast('댓글을 달았어요');
     });
   }
 
   function fBumpCount(postId, n){
-    fCommitFeed(function(doc){
-      var found = false, i;
-      for(i=0;i<doc.posts.length;i++){
-        if(doc.posts[i].i === postId){
-          found = true;
-          if(doc.posts[i].c === n) return { sig:null };
-          doc.posts[i].c = n;
-        }
-      }
-      if(!found) return { sig:null };
-      return {
-        sig: 'count:' + postId + ':' + n,
-        check: function(d2){
-          for(var j=0;j<d2.posts.length;j++){
-            if(d2.posts[j].i === postId && d2.posts[j].c === n) return true;
-          }
-          return false;
-        }
-      };
-    }, function(err, doc){
-      if(err || !doc) return;
+    fSetNum(postId, 'c', n, function(err){
+      if(err) return;
       if(S.forest.doc){
         var p0 = fFindPost(postId);
         if(p0) p0.c = n;
@@ -2715,38 +2450,17 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     else hs.splice(idx, 1);
     fHeartSave(hs);
     var delta = on ? 1 : -1;
-    var target = -1;   /* 재시도해도 같은 값으로 맞춰 두 번 더해지지 않게 */
-    fCommitFeed(function(doc){
-      var p = null, i;
-      for(i=0;i<doc.posts.length;i++){ if(doc.posts[i].i === post.i) p = doc.posts[i]; }
-      if(!p) return { sig:null };
-      if(target < 0) target = Math.max(0, (p.h || 0) + delta);
-      p.h = target;
-      var want = target;
-      return {
-        sig: 'heart:' + post.i + ':' + want,
-        check: function(d2){
-          for(var j=0;j<d2.posts.length;j++){
-            if(d2.posts[j].i === post.i && d2.posts[j].h === want) return true;
-          }
-          return false;
-        }
-      };
-    }, function(err, doc){
-      if(err){
-        var hs2 = fHearts();
-        var k2 = hs2.indexOf(post.i);
-        if(on && k2 >= 0){ hs2.splice(k2, 1); fHeartSave(hs2); }
-        else if(!on && k2 < 0){ hs2.push(post.i); fHeartSave(hs2); }
-        toast('공감이 저장되지 않았어요');
-      } else {
-        if(doc) S.forest.doc = doc;
+    fbGet(FPATH + 'posts/' + post.i + '/h.json', function(err, cur){
+      if(err){ fHeartRevert(post, on); return; }
+      var target = Math.max(0, (parseInt(cur, 10) || 0) + delta);
+      fSetNum(post.i, 'h', target, function(err2){
+        if(err2){ fHeartRevert(post, on); return; }
         var p3 = fFindPost(post.i) || ((S.forest.th && S.forest.th.id === post.i) ? S.forest.th.post : null);
-        if(p3 && target >= 0) p3.h = target;
+        if(p3) p3.h = target;
         if(S.forest.th && S.forest.th.id === post.i && p3) S.forest.th.post = p3;
-      }
-      if(S.view === 'forest') renderForest();
-      if(S.view === 'thread') renderThread();
+        if(S.view === 'forest') renderForest();
+        if(S.view === 'thread') renderThread();
+      });
     });
   }
 
@@ -2785,31 +2499,16 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   }
 
   function fRemovePost(post){
-    fCommitFeed(function(doc){
-      var out = [], i, had = false;
-      for(i=0;i<doc.posts.length;i++){
-        if(doc.posts[i].i === post.i) had = true;
-        else out.push(doc.posts[i]);
-      }
-      if(!had) return { sig:null };
-      doc.posts = out;
-      return {
-        sig: 'delpost:' + post.i,
-        check: function(d2){
-          for(var j=0;j<d2.posts.length;j++){ if(d2.posts[j].i === post.i) return false; }
-          return true;
-        }
-      };
-    }, function(err, doc){
+    fDelPost(post.i, function(err){
       if(err){ toast('삭제가 안 됐어요. 잠시 후 다시 해 주세요'); return; }
-      storeDel(fCmtKey(post.i), function(){});
       var wasAdmin = !!(S.forest.th && S.forest.th.fromAdmin);
-      if(doc){
+      if(S.forest.doc){
         var out2 = [], oi;
-        for(oi=0;oi<doc.posts.length;oi++){ if(doc.posts[oi].i !== post.i) out2.push(doc.posts[oi]); }
-        doc.posts = out2;
+        for(oi=0;oi<S.forest.doc.posts.length;oi++){
+          if(S.forest.doc.posts[oi].i !== post.i) out2.push(S.forest.doc.posts[oi]);
+        }
+        S.forest.doc.posts = out2;
       }
-      S.forest.doc = doc;
       if(S.forest.th && S.forest.th.id === post.i) S.forest.th = null;
       if(S.view === 'thread'){
         if(wasAdmin && S.admin){ show('admin'); renderAdmin(); }
@@ -2826,40 +2525,34 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     var th = S.forest.th;
     if(!th) return;
     var postId = th.id;
-    fCommitCmts(postId, function(doc){
-      var out = [], i, had = false;
-      for(i=0;i<doc.cm.length;i++){
-        var c = doc.cm[i];
-        if(c.i === cmt.i || (c.r && c.r === cmt.i)){ had = true; continue; }
-        out.push(c);
-      }
-      if(!had) return { sig:null };
-      doc.cm = out;
-      return {
-        sig: 'delcmt:' + cmt.i,
-        check: function(d2){
-          for(var j=0;j<d2.cm.length;j++){ if(d2.cm[j].i === cmt.i) return false; }
-          return true;
-        }
-      };
-    }, function(err, doc){
-      var th2 = S.forest.th;
-      if(err){ toast('삭제가 안 됐어요. 잠시 후 다시 해 주세요'); return; }
-      if(!th2 || th2.id !== postId) return;
+    var list = th.cm ? th.cm.slice() : [];
+    var targets = [cmt.i], i;
+    for(i=0;i<list.length;i++){
+      if(list[i].r && list[i].r === cmt.i) targets.push(list[i].i);
+    }
+    var pending = targets.length, failed = false;
+    function done(){
+      pending--;
+      if(pending > 0) return;
+      if(failed){ toast('삭제가 안 됐어요. 잠시 후 다시 해 주세요'); return; }
       var keep = [], ki;
-      for(ki=0;ki<doc.cm.length;ki++){
-        if(doc.cm[ki].i === cmt.i || (doc.cm[ki].r && doc.cm[ki].r === cmt.i)) continue;
-        keep.push(doc.cm[ki]);
+      for(ki=0;ki<list.length;ki++){
+        if(targets.indexOf(list[ki].i) >= 0) continue;
+        keep.push(list[ki]);
       }
-      doc.cm = keep;
-      th2.cm = doc.cm;
+      var th2 = S.forest.th;
+      if(!th2 || th2.id !== postId) return;
+      th2.cm = keep;
       var pp2 = fFindPost(postId) || th2.post;
-      if(pp2) pp2.c = doc.cm.length;
+      if(pp2) pp2.c = keep.length;
       th2.post = pp2;
       renderThread();
-      fBumpCount(postId, doc.cm.length);
+      fBumpCount(postId, keep.length);
       toast('삭제했어요');
-    });
+    }
+    for(i=0;i<targets.length;i++){
+      fDelCmt(postId, targets[i], function(err){ if(err) failed = true; done(); });
+    }
   }
 
   function fAskDelPost(post){
