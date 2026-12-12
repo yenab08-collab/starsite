@@ -344,11 +344,42 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 .err[hidden]{display:none;}
 .btnwrap{margin-top:auto; padding-top:18px; padding-bottom:8px;}
 .note{margin:12px 0 0; text-align:center; font-size:11px; color:var(--ink4); line-height:1.7; letter-spacing:-0.01em;}
-.delrow{margin:10px 0 22px; text-align:center;}
-.delrow button{
-  background:none; border:0; color:var(--ink4); font-size:11px; text-decoration:underline;
-  text-underline-offset:3px; cursor:pointer; letter-spacing:-0.01em;
+
+/* ---------- 등록하기 탭 안의 모드 전환 (새 글 등록 | 내 글 삭제) ---------- */
+.modeswitch{
+  display:flex; align-items:stretch; gap:2px;
+  margin-top:10px; padding:4px;
+  background:#f1efe8; border-radius:999px;
+  flex:0 0 auto;
 }
+.modeswitch button{
+  flex:1 1 0; min-width:0; height:38px;
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  border:0; border-radius:999px; background:none;
+  font-family:inherit; font-size:13px; font-weight:550;
+  color:var(--ink3); letter-spacing:-0.025em; cursor:pointer;
+  transition:background .12s ease, color .12s ease;
+}
+.modeswitch button svg{width:13px; height:13px; flex:0 0 auto; opacity:.85;}
+.modeswitch button.on{
+  background:#fff; color:var(--ink); font-weight:650;
+  box-shadow:0 1px 2px rgba(24,24,27,.09);
+}
+.modeswitch button.on svg{opacity:1;}
+
+/* 삭제 모드 카드 (래퍼를 flex 로 만들면 hidden 이 안 먹으므로 두 줄이 한 쌍) */
+#modeRegBody, #modeDelBody{flex:1 1 auto; display:flex; flex-direction:column; min-height:0;}
+#modeRegBody[hidden], #modeDelBody[hidden]{display:none;}
+.delcard{
+  margin-top:14px;
+  background:#fff; border:1px solid var(--line); border-radius:18px;
+  padding:16px 16px 15px;
+  box-shadow:0 1px 2px rgba(24,24,27,.03);
+}
+.delcard .crow{display:flex; flex-direction:column; gap:15px;}
+.delcard .btn.primary{height:54px; margin-top:2px;}
+.delcard .helper{margin-top:11px; text-align:center; font-size:10.5px; color:var(--ink4);}
+.delfoot{margin-top:auto; padding:18px 0 6px; text-align:center; font-size:11px; color:var(--ink4); line-height:1.7; letter-spacing:-0.01em;}
 
 /* ---------- admin ---------- */
 #viewAdmin{padding-bottom:8px;}
@@ -660,6 +691,21 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 
   <!-- ============ 3. 등록 ============ -->
   <section class="view" id="viewRegister">
+
+    <!-- 모드 전환: 새 글 등록 | 내 글 삭제 -->
+    <div class="modeswitch" id="modeSwitch" role="tablist" aria-label="등록하기 안에서 할 일">
+      <button type="button" role="tab" id="modeReg" class="on" aria-selected="true" aria-controls="modeRegBody">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        새 글 등록
+      </button>
+      <button type="button" role="tab" id="modeDel" aria-selected="false" aria-controls="modeDelBody">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5.2A1.2 1.2 0 0 1 10.2 4h3.6A1.2 1.2 0 0 1 15 5.2V7"/><path d="M6.4 7l.7 11.2A2 2 0 0 0 9.1 20h5.8a2 2 0 0 0 2-1.8L17.6 7"/></svg>
+        내 글 삭제
+      </button>
+    </div>
+
+    <!-- 새 글 등록 모드 -->
+    <div id="modeRegBody">
     <div class="hero" style="margin-top:16px;">
       <h1 class="small">내 트친소 올리기</h1>
       <p class="sub" style="margin-top:9px;">한 번 올려두면, 다른 사람들이 뽑아 갈 수 있어요.</p>
@@ -701,7 +747,32 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       <button class="btn primary" id="submitBtn" style="height:54px;">등록하기</button>
       <p class="note">같은 아이디로 다시 등록하면 이전 소개는 덮어써져요.</p>
     </div>
-    <div class="delrow"><button type="button" id="openDelete">내 글 삭제하기</button></div>
+    </div>
+
+    <!-- 내 글 삭제 모드 -->
+    <div id="modeDelBody" hidden>
+      <div class="hero" style="margin-top:16px;">
+        <h1 class="small">내 트친소 내리기</h1>
+        <p class="sub" style="margin-top:9px;">올릴 때 정한 아이디와 4자리 비번이면 바로 내려져요.</p>
+      </div>
+
+      <div class="delcard">
+        <div class="crow">
+          <div>
+            <div class="lbl"><label for="delHandle">트위터 아이디</label><em>필수</em></div>
+            <div class="inpwrap"><span class="pre">@</span><input id="delHandle" type="text" inputmode="latin" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="16" placeholder="아이디"></div>
+          </div>
+          <div>
+            <div class="lbl"><label for="delPw">삭제 비밀번호</label><em>숫자 4자리</em></div>
+            <input class="field" id="delPw" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="숫자 4자리" aria-describedby="delErr">
+          </div>
+          <p class="err" id="delErr" hidden></p>
+          <button class="btn primary" type="button" id="delSubmit">내 글 삭제하기</button>
+        </div>
+        <p class="helper">지우면 되돌릴 수 없어요.</p>
+      </div>
+      <p class="delfoot">다시 올리고 싶을 땐, 같은 아이디로 새로 등록하면 돼요.</p>
+    </div>
   </section>
 
   <!-- ============ 4. 관리자 ============ -->
@@ -826,23 +897,6 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     <div class="macts">
       <button class="btn ghost" type="button" data-close="adminOverlay">취소</button>
       <button class="btn primary" type="button" id="adminSubmit">들어가기</button>
-    </div>
-  </div>
-</div>
-
-<!-- 내 글 삭제 -->
-<div class="overlay" id="delOverlay">
-  <div class="sheet">
-    <h3>내 글 삭제하기</h3>
-    <p class="sc">등록할 때 정한 아이디와 4자리 비밀번호를 입력해 주세요.</p>
-    <div class="mfields">
-      <div class="inpwrap"><span class="pre">@</span><input id="delHandle" type="text" inputmode="latin" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="16" placeholder="아이디"></div>
-      <input class="field" id="delPw" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="숫자 4자리">
-      <p class="err" id="delErr" hidden></p>
-    </div>
-    <div class="macts">
-      <button class="btn ghost" type="button" data-close="delOverlay">취소</button>
-      <button class="btn primary" type="button" id="delSubmit">삭제하기</button>
     </div>
   </div>
 </div>
@@ -1427,6 +1481,26 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   /* ================= 화면 ================= */
   var VIEWS = { draw:'viewDraw', result:'viewResult', register:'viewRegister', admin:'viewAdmin', forest:'viewForest', thread:'viewThread' };
   var SEG_ITEMS = [['draw','뽑기'], ['register','등록하기'], ['forest','대나무숲']];
+
+  /* 등록하기 탭 안의 두 모드: 새 글 등록 / 내 글 삭제 */
+  function setRegMode(mode){
+    var isDel = (mode === 'delete');
+    var rb = $('modeReg'), db = $('modeDel'), rbody = $('modeRegBody'), dbody = $('modeDelBody');
+    if(!rb || !db || !rbody || !dbody) return;
+    rb.className = isDel ? '' : 'on';
+    db.className = isDel ? 'on' : '';
+    rb.setAttribute('aria-selected', isDel ? 'false' : 'true');
+    db.setAttribute('aria-selected', isDel ? 'true' : 'false');
+    rbody.hidden = isDel;
+    dbody.hidden = !isDel;
+    if(isDel){
+      $('delErr').hidden = true;
+      if(!$('delHandle').value) $('delHandle').value = $('handle').value || '';
+      $('delPw').value = '';
+    }
+    window.scrollTo(0, 0);
+  }
+
   function show(view){
     S.view = view;
     var app = $('app');
@@ -1450,6 +1524,8 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       item.setAttribute('data-go', go);
       seg.appendChild(item);
     }
+    /* 등록하기 탭은 언제나 '새 글 등록' 모드로 열린다 */
+    if(view === 'register') setRegMode('reg');
     window.scrollTo(0, 0);
   }
 
@@ -1936,14 +2012,6 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   }
 
   /* ================= 삭제 ================= */
-  function openDelete(){
-    $('delOverlay').className = 'overlay on';
-    $('delErr').hidden = true;
-    $('delHandle').value = $('handle').value || '';
-    $('delPw').value = '';
-    setTimeout(function(){ try { ($('delHandle').value ? $('delPw') : $('delHandle')).focus(); } catch(e){} }, 120);
-  }
-
   function doDelete(){
     var h = cleanHandle($('delHandle').value);
     var pw = String($('delPw').value || '').replace(/\D/g, '');
@@ -1951,7 +2019,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     if(pw.length !== 4){ $('delErr').textContent = '숫자 4자리 비밀번호를 넣어 주세요.'; $('delErr').hidden = false; return; }
     var btn = $('delSubmit');
     btn.disabled = true; btn.textContent = '삭제 중…';
-    function restore(){ btn.disabled = false; btn.textContent = '삭제하기'; }
+    function restore(){ btn.disabled = false; btn.textContent = '내 글 삭제하기'; }
     findEntries(h, function(err, found){
       if(err){ restore(); toast('삭제가 안 됐어요. 잠시 후 다시 해주세요'); return; }
       var mine = null, i;
@@ -1967,7 +2035,9 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
       removeFromShards(keys, h, function(err2){
         restore();
         if(err2){ toast('삭제가 안 됐어요. 잠시 후 다시 해주세요'); return; }
-        $('delOverlay').className = 'overlay';
+        $('delHandle').value = '';
+        $('delPw').value = '';
+        setRegMode('reg');
         syncAll();
         toast('삭제했어요');
       });
@@ -2280,9 +2350,12 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     if($('pw').value !== v) $('pw').value = v;
   });
   on($('submitBtn'), 'click', submitEntry);
-  on($('openDelete'), 'click', openDelete);
 
-  // 삭제 모달
+  // 등록하기 안의 모드 전환
+  on($('modeReg'), 'click', function(){ setRegMode('reg'); });
+  on($('modeDel'), 'click', function(){ setRegMode('delete'); });
+
+  // 삭제 필드
   on($('delSubmit'), 'click', doDelete);
   on($('delPw'), 'input', function(){
     $('delErr').hidden = true;
@@ -2305,7 +2378,6 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
     });
   }
   on($('adminOverlay'), 'click', function(ev){ if(ev.target === $('adminOverlay')) $('adminOverlay').className = 'overlay'; });
-  on($('delOverlay'), 'click', function(ev){ if(ev.target === $('delOverlay')) $('delOverlay').className = 'overlay'; });
 
   // 관리자 목록 버튼
   on($('adminList'), 'click', function(ev){
