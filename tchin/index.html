@@ -143,8 +143,8 @@ h1{
 .dot{width:6px; height:6px; border-radius:50%; background:#5fb894; box-shadow:0 0 0 3px rgba(95,184,148,.14); flex:0 0 auto;}
 
 .filters{margin-top:16px;}
-.tagrow{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px;}
-.tagrow .chip{height:32px; padding:0 2px; justify-content:center; font-size:11.5px; letter-spacing:-0.03em; overflow:hidden;}
+.tagrow{display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-top:5px;}
+.tagrow .chip{height:30px; padding:0 2px; justify-content:center; font-size:11px; letter-spacing:-0.03em; overflow:hidden;}
 .chip{
   flex:0 0 auto;
   height:32px; padding:0 12px;
@@ -320,8 +320,8 @@ h1.small{font-size:23px; line-height:1.35;}
 }
 textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; font-size:13.5px;}
 .field:focus, .inpwrap:focus-within{border-color:#cfcabf; box-shadow:0 0 0 3px rgba(24,24,27,.04);}
-.tags{display:grid; grid-template-columns:repeat(3,1fr); gap:5px;}
-.tags .chip{height:32px; padding:0 2px; justify-content:center; font-size:11.5px; overflow:hidden;}
+.tags{display:grid; grid-template-columns:repeat(4,1fr); gap:5px;}
+.tags .chip{height:30px; padding:0 2px; justify-content:center; font-size:11px; letter-spacing:-0.03em; overflow:hidden;}
 .tags .chip.dim{opacity:.42;}
 .custom{display:flex; gap:6px; margin-top:5px;}
 .custom input{
@@ -521,7 +521,7 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 /* ---------- 해시태그 검색 ---------- */
 .sbox{
   display:flex; align-items:center; gap:7px;
-  height:34px; margin-top:8px; padding:0 10px 0 12px;
+  height:32px; margin-top:6px; padding:0 10px 0 12px;
   background:#fff; border:1px solid var(--line); border-radius:999px;
   transition:border-color .12s ease, box-shadow .12s ease;
 }
@@ -548,11 +548,11 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
 
 /* 검색창이 들어와도 390×844 한 화면에 담기도록 여백만 살짝 조임 */
 .bar{height:56px; flex:0 0 56px;}
-.hero{margin-top:14px;}
+.hero{margin-top:12px;}
 .eyebrow{margin-bottom:10px;}
-.count{margin-top:12px;}
-.filters{margin-top:12px;}
-.stage{margin-top:12px;}
+.count{margin-top:10px;}
+.filters{margin-top:10px;}
+.stage{margin-top:10px;}
 .under{margin:8px 0 12px;}
 .adminlink{margin-bottom:0; padding:4px 10px;}
 .hero,.count,.filters,.under,.adminlink{flex:0 0 auto;}
@@ -571,7 +571,8 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   .brand{font-size:13.5px; gap:7px;}
 }
 @media (max-width:359px){
-  .tagrow{grid-template-columns:repeat(3,1fr);}
+  .tagrow{grid-template-columns:repeat(4,1fr); gap:4px;}
+  .tagrow .chip, .tags .chip{height:28px; font-size:10.5px; padding:0 1px; letter-spacing:-0.04em;}
   h1{font-size:24px;}
   .app{padding:0 16px; padding-bottom:calc(14px + env(safe-area-inset-bottom));}
 }
@@ -925,9 +926,9 @@ textarea.field{height:88px; padding:12px 15px; line-height:1.7; resize:none; fon
   var DKEY = DEF_D;      // 지금 쓰는 델타 칸 이름
   var ADMIN_HASH = 'e7e6619413177d4e';
   var MAX_TAGS = 3;
-  var MAX_TAGS = 3;
 
-  var TAGS = ['음악','여돌','남돌','보카로·애니','버튜버','게임','그림·연성','웹툰·소설','코디·뷰티','일상','GL/BL','레즈/게이'];
+  /* 기본 태그 16개 — 화면에서 4칸 × 4줄로 딱 떨어진다 (2026-12-12 괘님 확정) */
+  var TAGS = ['음악','여돌','남돌','보카로·애니','방송','게임','그림·연성','일상','웹툰','웹소설','스포츠','배우·드라마','GL','BL','HL','레즈/게이'];
 
   var SITE_URL = 'https://yenab08-collab.github.io/starsite/tchin/';
 
